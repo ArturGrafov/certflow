@@ -4,6 +4,8 @@ CertFlow is a personal showcase project, independent of the helmut.cloud platfor
 
 Vocabulary lives in `GLOSSARY.md` and decisions in `docs/adr/`. Read ADR-0001 before touching anything that plays the Certification Project or the Drawing Check.
 
+Building a ticket as an implementer agent: follow `docs/implementer-protocol.md`. Reviewing: apply `CODING_STANDARDS.md`.
+
 ## Branding
 
 CertFlow is not affiliated with VdS. Never use the VdS logo, colours or corporate design, and never name VdS in the product or repo name. Citing VdS guidelines (VdS 3115, VdS CEA 4001) as the source of a requirement is fine. The customer, the planner and the product in the scenario are fictional; keep them that way.
