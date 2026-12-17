@@ -1,6 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { mountApp } from './support/mountApp'
-import { addCatalogNode, clickCanvas, nodePanel, selectNode, settle, startDemo } from './support/story'
+import {
+  addCatalogNode,
+  clickCanvas,
+  editNodeField,
+  narration,
+  next,
+  nodePanel,
+  openTab,
+  selectNode,
+  settle,
+  startDemo,
+  timelineRows,
+  workflowNodes,
+} from './support/story'
 
 describe('Configuring Catalog Nodes', () => {
   it('opens a side panel with the label and the type’s fields, prefilled with defaults, on selecting a Catalog Node', async () => {
@@ -33,5 +46,33 @@ describe('Configuring Catalog Nodes', () => {
     await selectNode(page, wait)
     await selectNode(page, 'order')
     expect(nodePanel(page)).toBeNull()
+  })
+
+  it('shows the edited label on the canvas node', async () => {
+    const { page } = mountApp()
+    await startDemo(page)
+    await settle()
+    const mail = await addCatalogNode(page, 'order->submitDrawing', 'sendMail')
+
+    await selectNode(page, mail)
+    await editNodeField(page, 'Bezeichnung', 'Erinnerung Prüfplanung')
+
+    expect(workflowNodes(page).find((node) => node.id === mail)?.label).toBe('Erinnerung Prüfplanung')
+  })
+
+  it('narrates and logs the edited values when playback reaches the node', async () => {
+    const { page } = mountApp()
+    await startDemo(page)
+    await settle()
+    const mail = await addCatalogNode(page, 'order->submitDrawing', 'sendMail')
+    await selectNode(page, mail)
+    await editNodeField(page, 'Bezeichnung', 'Erinnerung')
+    await editNodeField(page, 'Betreff', 'Reminder test planning')
+
+    await next(page, 3)
+
+    expect(narration(page)).toBe('✉ Mail an Nordhafen Intralogistik GmbH gesendet: Reminder test planning')
+    await openTab(page, 'timeline')
+    expect(timelineRows(page)[3]?.text).toContain('✉ Erinnerung')
   })
 })
