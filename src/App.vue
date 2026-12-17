@@ -2,6 +2,7 @@
   <div class="flex h-screen flex-col bg-slate-50 text-slate-900">
     <header class="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-3">
       <span class="text-lg font-semibold tracking-tight">CertFlow</span>
+      <LanguageToggle />
     </header>
     <main class="relative grid min-h-0 flex-1 grid-rows-[3fr_2fr] gap-3 p-3">
       <LandingOverlay v-if="!started" @start="started = true" />
@@ -26,6 +27,7 @@
 import { ref } from 'vue'
 import { provideI18n } from './i18n/i18n'
 import LandingOverlay from './layout/LandingOverlay.vue'
+import LanguageToggle from './layout/LanguageToggle.vue'
 
 const { t } = provideI18n()
 const started = ref(false)

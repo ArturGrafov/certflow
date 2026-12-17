@@ -15,6 +15,9 @@ export const de = {
   'area.canvas': 'Workflow',
   'area.narration': 'Was gerade passiert ist',
   'area.project': 'Projekt',
+  'lang.label': 'Sprache',
+  'lang.de': 'DE',
+  'lang.en': 'EN',
 } as const
 
 export type MessageKey = keyof typeof de
@@ -32,4 +35,7 @@ export const en: Dictionary = {
   'area.canvas': 'Workflow',
   'area.narration': 'What just happened',
   'area.project': 'Project',
+  'lang.label': 'Language',
+  'lang.de': 'DE',
+  'lang.en': 'EN',
 }
