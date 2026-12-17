@@ -8,8 +8,8 @@ describe('Follow-up Tasks', () => {
   it('opens one Follow-up Task per confirmed Finding at step 8, owned by the customer and linked to its Finding', async () => {
     const { page } = mountApp()
     await startDemo(page)
-    await openTab(page, 'tasks')
     await next(page, 6)
+    await openTab(page, 'tasks')
     expect(followUps(page)).toEqual([])
 
     await next(page)
@@ -29,8 +29,8 @@ describe('Follow-up Tasks', () => {
   it('closes all three when the customer submits Drawing Revision B at step 9, and Back reopens them', async () => {
     const { page } = mountApp()
     await startDemo(page)
-    await openTab(page, 'tasks')
     await next(page, 8)
+    await openTab(page, 'tasks')
 
     expect(followUps(page).map((row) => row.includes('erledigt'))).toEqual([true, true, true])
 

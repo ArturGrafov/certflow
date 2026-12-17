@@ -21,15 +21,17 @@
     <div class="min-h-0 flex-1 overflow-auto">
       <TasksTab v-if="tab === 'tasks'" />
       <TimelineTab v-else-if="tab === 'timeline'" />
-      <DrawingTab v-else-if="tab === 'drawing'" />
+      <DrawingTab v-else-if="tab === 'drawing'" :run="run" />
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import DrawingTab from '../drawing/DrawingTab.vue'
+import { checkedRevision, useDrawingCheckRun } from '../drawing/drawingCheckRun'
 import { useI18n } from '../i18n/i18n'
+import { usePlayback } from '../playback/usePlayback'
 import TasksTab from './TasksTab.vue'
 import TimelineTab from './TimelineTab.vue'
 
@@ -38,4 +40,15 @@ type Tab = (typeof tabs)[number]
 
 const { t } = useI18n()
 const tab = ref<Tab>('tasks')
+const { state } = usePlayback()
+const run = useDrawingCheckRun()
+
+// A running Drawing Check is the visual focus: bring its drawing to the front.
+watch(
+  () => state.value.current,
+  (current) => {
+    if (checkedRevision(current)) tab.value = 'drawing'
+  },
+  { immediate: true },
+)
 </script>

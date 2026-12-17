@@ -2,9 +2,20 @@
   <div class="flex h-full min-h-0 gap-3 text-sm">
     <p v-if="!shown" class="text-slate-500" data-testid="drawing-empty">{{ t('drawing.empty') }}</p>
     <template v-else>
-      <div class="min-w-0 flex-1 overflow-auto bg-slate-200 p-3">
+      <div class="relative min-w-0 flex-1 overflow-auto bg-slate-200 p-3">
         <DrawingSheet :revision="shown.revision" />
+        <div
+          v-if="checking"
+          class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-white/70 backdrop-blur-[1px]"
+          data-testid="drawing-check-loading"
+        >
+          <span class="size-10 animate-spin rounded-full border-4 border-slate-300 border-t-teal-600" aria-hidden="true" />
+          <span class="font-medium text-slate-700">{{ t('drawing.checkRunning') }}</span>
+        </div>
       </div>
+      <aside class="flex w-64 shrink-0 flex-col gap-2 overflow-auto">
+        <p v-if="!checking" class="font-medium" :class="statusClass" data-testid="drawing-check-status">{{ statusText }}</p>
+      </aside>
     </template>
   </div>
 </template>
@@ -13,10 +24,41 @@
 import { computed } from 'vue'
 import { useI18n } from '../i18n/i18n'
 import { usePlayback } from '../playback/usePlayback'
+import type { DrawingCheckStatus, FindingStatus } from '../playback/playback'
+import type { DrawingCheckRun } from './drawingCheckRun'
 import DrawingSheet from './DrawingSheet.vue'
+
+const props = defineProps<{ run: DrawingCheckRun }>()
 
 const { t } = useI18n()
 const { state } = usePlayback()
 
 const shown = computed(() => state.value.drawings.at(-1))
+const checking = computed(() => shown.value !== undefined && props.run.running.value === shown.value.revision.id)
+
+/**
+ * The shown revision's Findings and check status: playback's derived state,
+ * except on the step where its check runs, where the port's returned result
+ * stands in until playback's next step records it.
+ */
+const result = computed(() => {
+  const drawing = shown.value
+  if (!drawing) return undefined
+  const returned = props.run.returned.value
+  if (drawing.check === 'running' && returned?.revisionId === drawing.revision.id) {
+    return {
+      check: (returned.findings.length > 0 ? 'failed' : 'passed') as DrawingCheckStatus,
+      findings: returned.findings.map((finding) => ({ finding, status: 'proposed' as FindingStatus })),
+    }
+  }
+  return { check: drawing.check, findings: drawing.findings }
+})
+
+const statusText = computed(() => {
+  const current = result.value
+  if (!current) return ''
+  if (current.check === 'failed') return `${current.findings.length} ${t('drawing.checkFailed')}`
+  return t(`drawing.check.${current.check}`)
+})
+const statusClass = computed(() => (result.value?.check === 'passed' ? 'text-teal-700' : 'text-slate-700'))
 </script>
