@@ -34,3 +34,16 @@ export function currentStep(page: Page): number {
 export async function settle(): Promise<void> {
   await nextTick()
 }
+
+/** Clicks the step indicator's entry for step `n` (1-based). */
+export async function jumpTo(page: Page, n: number): Promise<void> {
+  await page.get(`[data-testid="step-indicator"] [data-step="${n}"]`).trigger('click')
+}
+
+/** Each step indicator entry's status, in order: done, current or upcoming. */
+export function stepStatuses(page: Page): string[] {
+  return page
+    .get('[data-testid="step-indicator"]')
+    .findAll('[data-step]')
+    .map((entry) => entry.attributes('data-status') ?? '')
+}

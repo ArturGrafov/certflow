@@ -39,10 +39,18 @@ export function back(playback: Playback): Playback {
   return { ...playback, position: playback.position - 1 }
 }
 
+/** Stands on the step at `position` (0-based), as if Next had been clicked up to it. */
+export function jumpTo(playback: Playback, position: number): Playback {
+  if (position < 0 || position >= playback.sequence.length) return playback
+  return { ...playback, position }
+}
+
 /** Back to the first step. */
 export function reset(playback: Playback): Playback {
   return start(playback.sequence)
 }
+
+export type StepStatus = 'done' | 'current' | 'upcoming'
 
 /** The project as it stands at the current position. Views read only this. */
 export interface ProjectState {
@@ -50,10 +58,20 @@ export interface ProjectState {
   /** 1-based number of the current step, and the sequence's length. */
   readonly stepNumber: number
   readonly stepCount: number
+  /** Every step of the sequence with where it stands relative to the position. */
+  readonly steps: readonly { readonly playbackStep: PlaybackStep; readonly status: StepStatus }[]
 }
 
 export function derive(playback: Playback): ProjectState {
   const current = playback.sequence[playback.position]
   if (!current) throw new Error(`No playback step at position ${playback.position}`)
-  return { current, stepNumber: playback.position + 1, stepCount: playback.sequence.length }
+  return {
+    current,
+    stepNumber: playback.position + 1,
+    stepCount: playback.sequence.length,
+    steps: playback.sequence.map((playbackStep, index) => ({
+      playbackStep,
+      status: index < playback.position ? 'done' : index === playback.position ? 'current' : 'upcoming',
+    })),
+  }
 }

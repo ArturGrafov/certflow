@@ -6,6 +6,7 @@
         {{ t('narration.step') }} {{ state.stepNumber }} / {{ state.stepCount }}
       </span>
     </div>
+    <StepIndicator />
     <div class="min-h-0 flex-1 overflow-auto">
       <h3 class="font-semibold">{{ text(step.title) }}</h3>
       <p class="text-xs text-slate-500" data-testid="step-meta">
@@ -31,6 +32,7 @@
 import { computed } from 'vue'
 import { useI18n } from '../i18n/i18n'
 import { usePlayback } from '../playback/usePlayback'
+import StepIndicator from './StepIndicator.vue'
 
 const { t, text, date } = useI18n()
 const { scenario, state, next, back, reset } = usePlayback()

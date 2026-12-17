@@ -20,6 +20,7 @@ export const de = {
   'narration.next': 'Weiter',
   'narration.back': 'Zurück',
   'narration.reset': 'Neustart',
+  'narration.steps': 'Schritte',
   'footer.disclaimer':
     'Inoffizielle Demo, kein echtes System und keine echten Vorgänge. Kunde, Planer und Produkt sind fiktiv.',
   'footer.sourceIntro': 'Die Anforderungen stammen aus dem veröffentlichten',
@@ -48,6 +49,7 @@ export const en: Dictionary = {
   'narration.next': 'Next',
   'narration.back': 'Back',
   'narration.reset': 'Reset',
+  'narration.steps': 'Steps',
   'footer.disclaimer':
     'Unofficial demo, not a real system and no real records. The customer, planner and product are fictional.',
   'footer.sourceIntro': 'The requirements come from the published',

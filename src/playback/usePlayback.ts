@@ -9,6 +9,8 @@ export interface PlaybackApi {
   readonly state: ComputedRef<playback.ProjectState>
   next(): void
   back(): void
+  /** Jumps to the 0-based position in the playback sequence. */
+  jumpTo(position: number): void
   reset(): void
 }
 
@@ -22,6 +24,7 @@ export function providePlayback(scenario: Scenario = nordhafen): PlaybackApi {
     state: computed(() => playback.derive(current.value)),
     next: () => (current.value = playback.next(current.value)),
     back: () => (current.value = playback.back(current.value)),
+    jumpTo: (position) => (current.value = playback.jumpTo(current.value, position)),
     reset: () => (current.value = playback.reset(current.value)),
   }
   provide(playbackKey, api)
