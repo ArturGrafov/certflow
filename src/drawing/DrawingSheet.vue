@@ -11,7 +11,7 @@
     <rect x="10" y="10" width="400" height="277" fill="#ffffff" stroke="#222222" stroke-width="0.8" />
 
     <!-- Elevation: storage levels, uprights and in-rack sprinklers on their branch lines. -->
-    <text x="30" y="28" font-size="5" font-weight="600" fill="#222222">{{ t('drawing.elevation') }}</text>
+    <text x="30" y="24" font-size="5" font-weight="600" fill="#222222">{{ t('drawing.elevation') }}</text>
     <g stroke="#222222" fill="none">
       <line :x1="rackX0 - 8" :y1="floorY" :x2="rackX1 + 8" :y2="floorY" stroke-width="0.8" />
       <line v-for="y in beamYs" :key="`beam-${y}`" :x1="rackX0" :y1="y" :x2="rackX1" :y2="y" stroke-width="0.6" />
@@ -108,6 +108,29 @@
         <text x="332" y="278.5">A3</text>
       </g>
     </g>
+
+    <!-- Finding markers: the only colour on the sheet. -->
+    <g
+      v-for="{ finding } in findings"
+      :key="finding.id"
+      data-testid="finding-marker"
+      :data-finding="finding.id"
+      :data-highlighted="finding.id === highlighted ? 'true' : 'false'"
+    >
+      <circle :cx="finding.at.x" :cy="finding.at.y" r="5" fill="#dc2626" fill-opacity="0.9" />
+      <circle
+        v-if="finding.id === highlighted"
+        :cx="finding.at.x"
+        :cy="finding.at.y"
+        r="8"
+        fill="none"
+        stroke="#dc2626"
+        stroke-width="1.2"
+      />
+      <text :x="finding.at.x" :y="finding.at.y + 2" font-size="5.5" font-weight="700" text-anchor="middle" fill="#ffffff">
+        {{ finding.number }}
+      </text>
+    </g>
   </svg>
 </template>
 
@@ -115,9 +138,15 @@
 import { computed } from 'vue'
 import { useI18n } from '../i18n/i18n'
 import { usePlayback } from '../playback/usePlayback'
-import type { DrawingRevision } from '../scenario/types'
+import type { FindingStatus } from '../playback/playback'
+import type { DrawingRevision, Finding } from '../scenario/types'
 
-const props = defineProps<{ revision: DrawingRevision }>()
+const props = defineProps<{
+  revision: DrawingRevision
+  findings: readonly { readonly finding: Finding; readonly status: FindingStatus }[]
+  /** The Finding whose marker stands out, if any. */
+  highlighted?: string | null
+}>()
 
 const { t, text, date, lang } = useI18n()
 const { scenario } = usePlayback()
@@ -133,7 +162,7 @@ const rowDepth = 24
 const planRow1Y = 200
 const flueMm = 4
 const planRow2Y = planRow1Y + rowDepth + flueMm
-const spacingDimY = 44
+const spacingDimY = 35
 const levelDimX = 230
 
 const design = computed(() => props.revision.design)

@@ -3,7 +3,7 @@
     <p v-if="!shown" class="text-slate-500" data-testid="drawing-empty">{{ t('drawing.empty') }}</p>
     <template v-else>
       <div class="relative min-w-0 flex-1 overflow-auto bg-slate-200 p-3">
-        <DrawingSheet :revision="shown.revision" />
+        <DrawingSheet :revision="shown.revision" :findings="checking ? [] : (result?.findings ?? [])" />
         <div
           v-if="checking"
           class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-white/70 backdrop-blur-[1px]"
@@ -15,6 +15,36 @@
       </div>
       <aside class="flex w-64 shrink-0 flex-col gap-2 overflow-auto">
         <p v-if="!checking" class="font-medium" :class="statusClass" data-testid="drawing-check-status">{{ statusText }}</p>
+        <ol v-if="!checking" class="flex flex-col gap-2">
+          <li
+            v-for="{ finding, status } in result?.findings ?? []"
+            :key="finding.id"
+            class="rounded-md border border-slate-200 p-2"
+            data-testid="finding"
+          >
+            <div class="flex items-start gap-2">
+              <span class="flex size-5 shrink-0 items-center justify-center rounded-full bg-red-600 text-xs font-bold text-white">
+                {{ finding.number }}
+              </span>
+              <span class="font-medium">{{ text(finding.statement) }}</span>
+            </div>
+            <dl class="mt-1 grid grid-cols-[auto_1fr] gap-x-2 text-xs text-slate-600">
+              <dt>{{ t('finding.measured') }}</dt>
+              <dd class="font-medium text-slate-900">{{ text(finding.measured) }}</dd>
+              <dt>{{ t('finding.required') }}</dt>
+              <dd class="font-medium text-slate-900">{{ text(finding.required) }}</dd>
+            </dl>
+            <a
+              :href="finding.source.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="mt-1 block text-xs text-teal-700 underline hover:text-teal-900"
+            >{{ text(finding.source.title) }}</a>
+            <span class="mt-1 inline-block rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600" data-testid="finding-status">
+              {{ t(`finding.${status}`) }}
+            </span>
+          </li>
+        </ol>
       </aside>
     </template>
   </div>
@@ -30,7 +60,7 @@ import DrawingSheet from './DrawingSheet.vue'
 
 const props = defineProps<{ run: DrawingCheckRun }>()
 
-const { t } = useI18n()
+const { t, text } = useI18n()
 const { state } = usePlayback()
 
 const shown = computed(() => state.value.drawings.at(-1))

@@ -418,7 +418,7 @@ export const nordhafen: Scenario = {
           measured: { de: '1,80 m', en: '1.80 m' },
           required: { de: 'max. 1,50 m', en: 'max. 1.50 m' },
           source: sprinklerConcept,
-          at: { x: 150, y: 96 },
+          at: { x: 86, y: 34 },
         },
         {
           id: 'doubled',
@@ -431,7 +431,7 @@ export const nordhafen: Scenario = {
           measured: { de: 'einfach', en: 'single' },
           required: { de: 'doppelt', en: 'doubled' },
           source: sprinklerConcept,
-          at: { x: 96, y: 140 },
+          at: { x: 100, y: 64 },
         },
         {
           id: 'branchLines',
@@ -441,7 +441,7 @@ export const nordhafen: Scenario = {
           measured: { de: '2 Strangleitungen', en: '2 branch lines' },
           required: { de: '3 Strangleitungen', en: '3 branch lines' },
           source: sprinklerConcept,
-          at: { x: 300, y: 200 },
+          at: { x: 230, y: 226 },
         },
       ],
     },
