@@ -1,6 +1,15 @@
 <template>
   <div ref="frame" class="relative h-full w-full">
-    <VueFlow class="h-full w-full" :nodes="nodes" :edges="edges" fit-view-on-init @node-drag-stop="onDragStop" @nodes-change="onNodesChange">
+    <VueFlow
+      class="h-full w-full"
+      :nodes="nodes"
+      :edges="edges"
+      fit-view-on-init
+      @node-drag-stop="onDragStop"
+      @nodes-change="onNodesChange"
+      @node-click="onNodeClick"
+      @pane-click="selectedId = null"
+    >
       <template #node-process="{ id, data }">
         <ProcessNodeView :id="id" :data="data" />
       </template>
@@ -20,14 +29,16 @@
       @choose="insert"
       @close="pending = null"
     />
+    <CatalogNodePanel v-if="selected" class="absolute bottom-2 right-2 top-2 z-10" :node="selected" @close="selectedId = null" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { Background } from '@vue-flow/background'
-import { MarkerType, VueFlow, type Edge, type Node, type NodeChange, type NodeDragEvent } from '@vue-flow/core'
+import { MarkerType, VueFlow, type Edge, type Node, type NodeChange, type NodeDragEvent, type NodeMouseEvent } from '@vue-flow/core'
 import '@vue-flow/core/dist/style.css'
 import { computed, ref, shallowRef } from 'vue'
+import CatalogNodePanel from '../catalog/CatalogNodePanel.vue'
 import type { InsertAt } from '../catalog/catalogNodes'
 import type { CatalogNodeTypeId } from '../catalog/nodeCatalog'
 import NodeCatalogMenu from '../catalog/NodeCatalogMenu.vue'
@@ -104,6 +115,14 @@ const pending = shallowRef<{ at: InsertAt; left: number; top: number } | null>(n
 function openCatalog(at: InsertAt, event: MouseEvent) {
   const bounds = frame.value?.getBoundingClientRect()
   pending.value = { at, left: event.clientX - (bounds?.left ?? 0), top: event.clientY - (bounds?.top ?? 0) }
+}
+
+// The selected Catalog Node, edited in the side panel; gone with the node (delete, Reset).
+const selectedId = ref<string | null>(null)
+const selected = computed(() => catalogNodes.value.find((node) => node.id === selectedId.value))
+
+function onNodeClick({ node }: NodeMouseEvent) {
+  selectedId.value = node.type === 'catalog' ? node.id : null
 }
 
 function insert(type: CatalogNodeTypeId) {
