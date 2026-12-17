@@ -15,7 +15,8 @@
     "test:watch": "vitest",
     "typecheck": "vue-tsc -b",
     "lint": "eslint . --max-warnings=0",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "screenshot": "README_SCREENSHOT=1 playwright test e2e/readme-screenshot.spec.ts"
   },
   "dependencies": {
     "@vue-flow/background": "1.3.2",
