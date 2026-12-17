@@ -1,6 +1,6 @@
 # Spec: CertFlow MVP
 
-Status: ready-for-agent
+Status: resolved
 
 Vocabulary: `GLOSSARY.md`. Decisions: `docs/adr/0001-scripted-not-executed.md`.
 

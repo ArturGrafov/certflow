@@ -1,0 +1,9 @@
+@import 'tailwindcss';
+
+/*
+ * Connections are drawn above the test-planning frame (z-index 1), which would
+ * also put them above the "+" buttons in Vue Flow's edge label layer.
+ */
+.vue-flow__edge-labels {
+  z-index: 2;
+}
