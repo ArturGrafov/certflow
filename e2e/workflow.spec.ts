@@ -48,12 +48,12 @@ test('the presenter can zoom, pan and fit the Workflow back to the screen', asyn
   await page.getByRole('button', { name: 'Zoom in' }).click()
   await expect.poll(async () => (await order.boundingBox())!.width).toBeGreaterThan(fitted.width * 1.1)
 
-  // Pan by dragging an empty corner of the canvas.
+  // Pan by dragging empty canvas near the left edge, below the catalog drawer's toggle.
   const before = await centre(order)
   const canvas = (await page.getByTestId('canvas-area').boundingBox())!
-  await page.mouse.move(canvas.x + 40, canvas.y + 60)
+  await page.mouse.move(canvas.x + 40, canvas.y + 120)
   await page.mouse.down()
-  await page.mouse.move(canvas.x + 140, canvas.y + 60, { steps: 5 })
+  await page.mouse.move(canvas.x + 140, canvas.y + 120, { steps: 5 })
   await page.mouse.up()
   expect((await centre(order)).x).toBeGreaterThan(before.x + 50)
 

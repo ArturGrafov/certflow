@@ -159,6 +159,32 @@ export function auditTrail(page: Page): TimelineRow[] {
   }))
 }
 
+/** Opens the catalog drawer beside the canvas. */
+export async function openDrawer(page: Page): Promise<void> {
+  await settle()
+  if (!page.find('[data-testid="catalog-drawer"]').exists()) await page.get('[data-testid="catalog-drawer-toggle"]').trigger('click')
+}
+
+/** Starts dragging a Catalog Node type out of the open catalog drawer. */
+export async function startDrawerDrag(page: Page, type: string): Promise<void> {
+  await page.get(`[data-testid="catalog-drawer"] [data-testid="drawer-type"][data-type="${type}"]`).trigger('dragstart')
+}
+
+/** Drags a Catalog Node type from the catalog drawer and drops it on `target` (a selector). */
+export async function dropFromDrawer(page: Page, type: string, target: string): Promise<void> {
+  await openDrawer(page)
+  await startDrawerDrag(page, type)
+  await page.get(target).trigger('dragover')
+  await page.get(target).trigger('drop')
+  await page.get(`[data-testid="catalog-drawer"] [data-testid="drawer-type"][data-type="${type}"]`).trigger('dragend')
+  await settle()
+}
+
+/** Selector of a connection on the canvas. */
+export function connectionSelector(connectionId: string): string {
+  return `[data-testid="workflow-connection"][data-connection-id="${connectionId}"]`
+}
+
 /** Clicks a Workflow node, selecting it. */
 export async function selectNode(page: Page, id: string): Promise<void> {
   await page.get(`[data-testid="workflow-node"][data-node-id="${id}"]`).trigger('click')

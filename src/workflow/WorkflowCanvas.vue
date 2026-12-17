@@ -17,7 +17,7 @@
         <CatalogNodeView :id="id" :data="data" />
       </template>
       <template #edge-connection="edge">
-        <ConnectionView v-bind="edge" @add="openCatalog" />
+        <ConnectionView v-bind="edge" @add="openCatalog" @drop="dropDragged" />
       </template>
       <Background :gap="20" pattern-color="#cbd5e1" />
       <CanvasControls />
@@ -29,6 +29,19 @@
       @choose="insert"
       @close="pending = null"
     />
+    <!-- The catalog drawer sits on the left of the canvas; the right is kept for the Catalog Node side panel. -->
+    <div class="pointer-events-none absolute top-2 bottom-14 left-2 z-10 flex flex-col items-start gap-2">
+      <button
+        type="button"
+        class="pointer-events-auto rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-100"
+        :aria-expanded="drawerOpen"
+        data-testid="catalog-drawer-toggle"
+        @click="drawerOpen = !drawerOpen"
+      >
+        {{ drawerOpen ? '×' : '+' }} {{ t('catalog.drawer') }}
+      </button>
+      <CatalogDrawer v-if="drawerOpen" class="pointer-events-auto min-h-0" @drag-start="draggedType = $event" @drag-end="draggedType = null" />
+    </div>
     <CatalogNodePanel v-if="selected" class="absolute bottom-2 right-2 top-2 z-10" :node="selected" @close="selectedId = null" />
   </div>
 </template>
@@ -41,7 +54,9 @@ import { computed, ref, shallowRef } from 'vue'
 import CatalogNodePanel from '../catalog/CatalogNodePanel.vue'
 import type { InsertAt } from '../catalog/catalogNodes'
 import type { CatalogNodeTypeId } from '../catalog/nodeCatalog'
+import CatalogDrawer from '../catalog/CatalogDrawer.vue'
 import NodeCatalogMenu from '../catalog/NodeCatalogMenu.vue'
+import { useI18n } from '../i18n/i18n'
 import { usePlayback } from '../playback/usePlayback'
 import CanvasControls from './CanvasControls.vue'
 import CatalogNodeView from './CatalogNodeView.vue'
@@ -94,7 +109,7 @@ const edges = computed<Edge<ConnectionData>[]>(() =>
       // Above the frame of the subflow's Phase, which would otherwise cover the connections inside it.
       zIndex: 1,
       deletable: false,
-      data: { connection, taken: taken.value.has(connection.id) },
+      data: { connection, taken: taken.value.has(connection.id), dropTarget: draggedType.value !== null },
     }
   }),
 )
@@ -115,6 +130,17 @@ const pending = shallowRef<{ at: InsertAt; left: number; top: number } | null>(n
 function openCatalog(at: InsertAt, event: MouseEvent) {
   const bounds = frame.value?.getBoundingClientRect()
   pending.value = { at, left: event.clientX - (bounds?.left ?? 0), top: event.clientY - (bounds?.top ?? 0) }
+}
+
+// The catalog drawer, an alternative to "+": drag a type onto a connection.
+const { t } = useI18n()
+const drawerOpen = ref(false)
+const draggedType = ref<CatalogNodeTypeId | null>(null)
+
+function dropDragged(at: InsertAt) {
+  if (!draggedType.value) return
+  addCatalogNode(draggedType.value, at)
+  draggedType.value = null
 }
 
 // The selected Catalog Node, edited in the side panel; gone with the node (delete, Reset).
