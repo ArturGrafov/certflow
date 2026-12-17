@@ -36,6 +36,21 @@ describe('Closing screen', () => {
     expect(taskRows(page)).toEqual(tasks)
   })
 
+  it('Next after Back to app on the last step opens the closing screen again', async () => {
+    const { page } = mountApp()
+    await startDemo(page)
+    await jumpTo(page, 17)
+    await next(page)
+    await page.get('[data-testid="back-to-app"]').trigger('click')
+    expect(page.find(closing).exists()).toBe(false)
+
+    await next(page)
+
+    expect(page.find(closing).exists()).toBe(true)
+    await page.get('[data-testid="back-to-app"]').trigger('click')
+    expect(currentStep(page)).toBe(17)
+  })
+
   it('Restart demo works like Reset: step 1, nothing done, and Next moves on normally', async () => {
     const { page } = mountApp()
     await startDemo(page)
