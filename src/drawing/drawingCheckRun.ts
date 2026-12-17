@@ -21,34 +21,44 @@ export function checkedRevision(playbackStep: PlaybackStep): string | undefined 
 }
 
 /**
+ * Calls `arrive` each time the presenter arrives on a step (and once at once),
+ * with the revision whose Drawing Check that step starts, if it starts one.
+ * Keyed on the step, so a recomputed sequence (Catalog Nodes added, changed or
+ * removed) does not count as arriving.
+ */
+export function onArrivingAtStep(arrive: (checkedRevisionId: string | undefined) => void): void {
+  const { state } = usePlayback()
+  watch(
+    () => state.value.current.key,
+    () => arrive(checkedRevision(state.value.current)),
+    { immediate: true },
+  )
+}
+
+/**
  * Calls the Drawing Check port each time the presenter lands on a step that
  * starts a check, and forgets the call when they leave it.
  */
 export function useDrawingCheckRun(): DrawingCheckRun {
   const { drawingCheck } = useDeps()
-  const { scenario, state } = usePlayback()
+  const { scenario } = usePlayback()
   const running = shallowRef<string | null>(null)
   const returned = shallowRef<string | null>(null)
   let call = 0
 
-  watch(
-    () => state.value.current.key,
-    () => {
-      const thisCall = ++call
+  onArrivingAtStep((revisionId) => {
+    const thisCall = ++call
+    running.value = null
+    returned.value = null
+    const revision = scenario.drawingRevisions.find((candidate) => candidate.id === revisionId)
+    if (!revision) return
+    running.value = revision.id
+    void drawingCheck.check(revision).then(() => {
+      if (thisCall !== call) return
       running.value = null
-      returned.value = null
-      const revisionId = checkedRevision(state.value.current)
-      const revision = scenario.drawingRevisions.find((candidate) => candidate.id === revisionId)
-      if (!revision) return
-      running.value = revision.id
-      void drawingCheck.check(revision).then(() => {
-        if (thisCall !== call) return
-        running.value = null
-        returned.value = revision.id
-      })
-    },
-    { immediate: true },
-  )
+      returned.value = revision.id
+    })
+  })
   onScopeDispose(() => call++)
 
   return { running, returned }
