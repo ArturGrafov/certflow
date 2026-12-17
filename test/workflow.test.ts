@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { mountApp } from './support/mountApp'
-import { back, jumpTo, next, reset, settle, startDemo, workflowNodes } from './support/story'
+import { back, jumpTo, next, reset, settle, startDemo, workflowConnections, workflowNodes } from './support/story'
 
 type Page = ReturnType<typeof mountApp>['page']
 
@@ -108,5 +108,49 @@ describe('Workflow canvas', () => {
       followUp: 'done',
       certificationPlan: 'upcoming',
     })
+  })
+
+  it('connects the nodes in order, with a loop edge from the Follow-up Tasks back to submitting a drawing', async () => {
+    const { page } = mountApp()
+    await startDemo(page)
+    await settle()
+
+    expect(workflowConnections(page).map((connection) => connection.between).sort()).toEqual(
+      [
+        'enquiry→preliminaryMeeting',
+        'preliminaryMeeting→order',
+        'order→submitDrawing',
+        'submitDrawing→drawingCheck',
+        'drawingCheck→expertReview',
+        'expertReview→followUp',
+        'followUp→submitDrawing',
+        'expertReview→certificationPlan',
+        'certificationPlan→fireTests',
+        'fireTests→testReport',
+        'testReport→assessment',
+        'assessment→certificate',
+      ].sort(),
+    )
+  })
+
+  it('marks the loop edge taken from step 9 on, and only then', async () => {
+    const { page } = mountApp()
+    await startDemo(page)
+    const loopTaken = async () => {
+      await settle()
+      return workflowConnections(page).find((connection) => connection.id === 'loop')?.taken
+    }
+
+    await jumpTo(page, 8)
+    expect(await loopTaken()).toBe(false)
+
+    await next(page)
+    expect(await loopTaken()).toBe(true)
+
+    await next(page, 8)
+    expect(await loopTaken()).toBe(true)
+
+    await jumpTo(page, 8)
+    expect(await loopTaken()).toBe(false)
   })
 })

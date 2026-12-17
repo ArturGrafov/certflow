@@ -6,17 +6,32 @@
     :data-node-id="id"
     :data-status="data.status"
   >
-    <span class="font-medium" data-testid="workflow-node-label">{{ text(data.node.name) }}</span>
+    <span class="font-medium leading-tight" data-testid="workflow-node-label">{{ text(data.node.name) }}</span>
+    <template v-if="!data.node.frame">
+      <template v-for="side in sides" :key="side">
+        <Handle :id="`source-${side}`" type="source" :position="positions[side]" :connectable="false" class="opacity-0" />
+        <Handle :id="`target-${side}`" type="target" :position="positions[side]" :connectable="false" class="opacity-0" />
+      </template>
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
+import { Handle, Position } from '@vue-flow/core'
 import { useI18n } from '../i18n/i18n'
-import type { NodeStatus, ProcessNodeData } from './workflow'
+import type { NodeStatus, ProcessNodeData, Side } from './workflow'
 
 defineProps<{ id: string; data: ProcessNodeData }>()
 
 const { text } = useI18n()
+
+const sides: Side[] = ['top', 'right', 'bottom', 'left']
+const positions: Record<Side, Position> = {
+  top: Position.Top,
+  right: Position.Right,
+  bottom: Position.Bottom,
+  left: Position.Left,
+}
 
 const styles: Record<NodeStatus, string> = {
   done: 'border-teal-700 bg-teal-50 text-teal-900 shadow-sm',

@@ -79,3 +79,12 @@ export function workflowNodes(page: Page): { id: string; label: string; status: 
     status: node.attributes('data-status') ?? '',
   }))
 }
+
+/** The Workflow canvas's connections, as `source→target`, with whether the project has taken each. */
+export function workflowConnections(page: Page): { id: string; between: string; taken: boolean }[] {
+  return page.findAll('[data-testid="workflow-connection"]').map((connection) => ({
+    id: connection.attributes('data-connection-id') ?? '',
+    between: `${connection.attributes('data-source')}→${connection.attributes('data-target')}`,
+    taken: connection.attributes('data-taken') === 'true',
+  }))
+}
