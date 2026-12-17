@@ -57,3 +57,16 @@ export async function openTab(page: Page, tab: 'tasks' | 'timeline'): Promise<vo
 export function taskRows(page: Page): string[] {
   return page.findAll('[data-testid="task"]').map((row) => row.text())
 }
+
+export interface TimelineRow {
+  text: string
+  skipped: boolean
+}
+
+/** The Timeline tab's entries in order, with whether each is marked skipped. */
+export function timelineRows(page: Page): TimelineRow[] {
+  return page.findAll('[data-testid="timeline-entry"]').map((row) => ({
+    text: row.get('[data-testid="timeline-step"]').text(),
+    skipped: row.find('[data-testid="timeline-skipped"]').exists(),
+  }))
+}

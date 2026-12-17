@@ -20,6 +20,7 @@
     </div>
     <div class="min-h-0 flex-1 overflow-auto">
       <TasksTab v-if="tab === 'tasks'" />
+      <TimelineTab v-else-if="tab === 'timeline'" />
     </div>
   </section>
 </template>
@@ -28,8 +29,9 @@
 import { ref } from 'vue'
 import { useI18n } from '../i18n/i18n'
 import TasksTab from './TasksTab.vue'
+import TimelineTab from './TimelineTab.vue'
 
-const tabs = ['tasks'] as const
+const tabs = ['tasks', 'timeline'] as const
 type Tab = (typeof tabs)[number]
 
 const { t } = useI18n()
