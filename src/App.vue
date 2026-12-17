@@ -7,8 +7,11 @@
     <main class="relative grid min-h-0 flex-1 grid-rows-[3fr_2fr] gap-3 p-3">
       <LandingOverlay v-if="!started" @start="started = true" />
       <template v-else>
-        <section class="rounded-lg border border-slate-200 bg-white p-3" data-testid="canvas-area">
+        <section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white p-3" data-testid="canvas-area">
           <h2 class="text-sm font-semibold text-slate-500">{{ t('area.canvas') }}</h2>
+          <div class="min-h-0 flex-1">
+            <WorkflowCanvas />
+          </div>
         </section>
         <div class="grid min-h-0 grid-cols-2 gap-3">
           <NarrationPanel />
@@ -29,6 +32,7 @@ import NarrationPanel from './layout/NarrationPanel.vue'
 import PageFooter from './layout/PageFooter.vue'
 import ProjectPanel from './layout/ProjectPanel.vue'
 import { providePlayback } from './playback/usePlayback'
+import WorkflowCanvas from './workflow/WorkflowCanvas.vue'
 
 const { t } = provideI18n()
 providePlayback()

@@ -70,3 +70,12 @@ export function timelineRows(page: Page): TimelineRow[] {
     skipped: row.find('[data-testid="timeline-skipped"]').exists(),
   }))
 }
+
+/** The Workflow canvas's nodes in Scenario order, with their visible label and status. */
+export function workflowNodes(page: Page): { id: string; label: string; status: string }[] {
+  return page.findAll('[data-testid="workflow-node"]').map((node) => ({
+    id: node.attributes('data-node-id') ?? '',
+    label: node.get('[data-testid="workflow-node-label"]').text(),
+    status: node.attributes('data-status') ?? '',
+  }))
+}
