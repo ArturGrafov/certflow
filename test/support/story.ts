@@ -115,3 +115,9 @@ export async function addCatalogNode(page: Page, connectionId: string, type: str
   if (!added) throw new Error(`No Catalog Node appeared on '${connectionId}'`)
   return added.id
 }
+
+/** Clicks a Catalog Node's delete button. */
+export async function deleteCatalogNode(page: Page, id: string): Promise<void> {
+  await page.get(`[data-testid="workflow-node"][data-node-id="${id}"] [data-testid="catalog-node-delete"]`).trigger('click')
+  await settle()
+}

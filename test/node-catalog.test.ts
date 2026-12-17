@@ -4,6 +4,7 @@ import {
   addCatalogNode,
   back,
   currentStep,
+  deleteCatalogNode,
   jumpTo,
   catalogMenuTypes,
   narration,
@@ -195,5 +196,43 @@ describe('Node Catalog', () => {
       { mail: false, skipped: true },
       { mail: false, skipped: false },
     ])
+  })
+
+  it('deletes a Catalog Node and wires its neighbours to each other again', async () => {
+    const { page } = mountApp()
+    await startDemo(page)
+    await settle()
+    const mail = await addCatalogNode(page, 'order->submitDrawing', 'sendMail')
+    const wait = await addCatalogNode(page, `order->submitDrawing#1`, 'waitDeadline')
+    expect(workflowConnections(page).map((connection) => connection.between)).toEqual(
+      expect.arrayContaining([`order→${mail}`, `${mail}→${wait}`, `${wait}→submitDrawing`]),
+    )
+
+    await deleteCatalogNode(page, mail)
+
+    expect(workflowNodes(page).map((node) => node.id)).not.toContain(mail)
+    expect(workflowConnections(page).map((connection) => connection.between)).toEqual(
+      expect.arrayContaining([`order→${wait}`, `${wait}→submitDrawing`]),
+    )
+
+    await deleteCatalogNode(page, wait)
+
+    expect(workflowNodes(page)).toHaveLength(13)
+    expect(workflowConnections(page).map((connection) => connection.id)).toContain('order->submitDrawing')
+    expect(page.findAll('[data-testid="catalog-node-delete"]')).toHaveLength(0)
+  })
+
+  it('deleting the Catalog Node the presenter stands on leaves them on the step before it', async () => {
+    const { page } = mountApp()
+    await startDemo(page)
+    await settle()
+    const mail = await addCatalogNode(page, 'order->submitDrawing', 'sendMail')
+    await next(page, 3)
+
+    await deleteCatalogNode(page, mail)
+
+    expect(currentStep(page)).toBe(3)
+    await next(page)
+    expect(narration(page)).toContain('Revision A')
   })
 })
