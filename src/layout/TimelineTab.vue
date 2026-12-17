@@ -8,9 +8,9 @@
       data-testid="timeline-entry"
     >
       <span data-testid="timeline-step" class="flex flex-1 flex-wrap items-baseline gap-x-3">
-        <span class="w-24 shrink-0 tabular-nums text-slate-500">{{ date(playbackStep.step.date) }}</span>
-        <span class="font-medium">{{ text(playbackStep.step.title) }}</span>
-        <span class="text-xs text-slate-500">{{ actor(playbackStep.step.actor) }}</span>
+        <span class="w-24 shrink-0 tabular-nums text-slate-500">{{ stepText(playbackStep).date }}</span>
+        <span class="font-medium">{{ stepText(playbackStep).title }}</span>
+        <span class="text-xs text-slate-500">{{ stepText(playbackStep).actor }}</span>
       </span>
       <span v-if="skipped" class="rounded bg-slate-100 px-1.5 py-0.5 text-xs" data-testid="timeline-skipped">
         {{ t('timeline.skipped') }}
@@ -22,9 +22,9 @@
 <script setup lang="ts">
 import { useI18n } from '../i18n/i18n'
 import { usePlayback } from '../playback/usePlayback'
-import { useScenarioText } from './scenarioText'
+import { useStepText } from './stepText'
 
-const { t, text, date } = useI18n()
+const { t } = useI18n()
 const { state } = usePlayback()
-const { actor } = useScenarioText()
+const stepText = useStepText()
 </script>

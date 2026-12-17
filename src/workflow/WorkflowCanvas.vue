@@ -1,44 +1,61 @@
 <template>
-  <VueFlow class="h-full w-full" :nodes="nodes" :edges="edges" fit-view-on-init @node-drag-stop="onDragStop">
-    <template #node-process="{ id, data }">
-      <ProcessNodeView :id="id" :data="data" />
-    </template>
-    <template #edge-connection="edge">
-      <ConnectionView v-bind="edge" />
-    </template>
-    <Background :gap="20" pattern-color="#cbd5e1" />
-    <CanvasControls />
-  </VueFlow>
+  <div ref="frame" class="relative h-full w-full">
+    <VueFlow class="h-full w-full" :nodes="nodes" :edges="edges" fit-view-on-init @node-drag-stop="onDragStop">
+      <template #node-process="{ id, data }">
+        <ProcessNodeView :id="id" :data="data" />
+      </template>
+      <template #node-catalog="{ id, data }">
+        <CatalogNodeView :id="id" :data="data" />
+      </template>
+      <template #edge-connection="edge">
+        <ConnectionView v-bind="edge" @add="openCatalog" />
+      </template>
+      <Background :gap="20" pattern-color="#cbd5e1" />
+      <CanvasControls />
+    </VueFlow>
+    <NodeCatalogMenu
+      v-if="pending"
+      class="absolute z-10"
+      :style="{ left: `${pending.left}px`, top: `${pending.top}px` }"
+      @choose="insert"
+      @close="pending = null"
+    />
+  </div>
 </template>
 
 <script setup lang="ts">
 import { Background } from '@vue-flow/background'
 import { MarkerType, VueFlow, type Edge, type Node, type NodeDragEvent } from '@vue-flow/core'
 import '@vue-flow/core/dist/style.css'
-import { computed } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
+import type { InsertAt } from '../catalog/catalogNodes'
+import type { CatalogNodeTypeId } from '../catalog/nodeCatalog'
+import NodeCatalogMenu from '../catalog/NodeCatalogMenu.vue'
 import { usePlayback } from '../playback/usePlayback'
 import CanvasControls from './CanvasControls.vue'
+import CatalogNodeView from './CatalogNodeView.vue'
 import ConnectionView from './ConnectionView.vue'
 import ProcessNodeView from './ProcessNodeView.vue'
 import {
   buildWorkflow,
   connectionSides,
+  nodeSize,
   nodeStatuses,
-  processNodeSize,
   takenConnections,
+  type CatalogNodeData,
   type ConnectionData,
   type ProcessNodeData,
 } from './workflow'
 
-const { scenario, state, layout, moveNode } = usePlayback()
-const workflow = buildWorkflow(scenario)
+const { scenario, state, layout, moveNode, catalogNodes, addCatalogNode } = usePlayback()
+const workflow = computed(() => buildWorkflow(scenario, catalogNodes.value))
 
-const statuses = computed(() => nodeStatuses(workflow, state.value))
-const taken = computed(() => takenConnections(workflow, state.value))
+const statuses = computed(() => nodeStatuses(workflow.value, state.value))
+const taken = computed(() => takenConnections(workflow.value, state.value))
 
-const nodes = computed<Node<ProcessNodeData>[]>(() =>
-  workflow.nodes.map((node) => {
-    const size = node.frame ?? processNodeSize
+const nodes = computed<Node<ProcessNodeData | CatalogNodeData>[]>(() =>
+  workflow.value.nodes.map((node) => {
+    const size = nodeSize(node)
     return {
       id: node.id,
       type: node.kind,
@@ -46,15 +63,15 @@ const nodes = computed<Node<ProcessNodeData>[]>(() =>
       parentNode: node.parentId,
       // A Process Node can be moved but never removed: the Certification Project depends on it.
       deletable: false,
-      data: { node, status: statuses.value[node.id]! },
+      data: node.kind === 'catalog' ? { node: node.node, status: statuses.value[node.id]! } : { node, status: statuses.value[node.id]! },
       style: { width: `${size.width}px`, height: `${size.height}px` },
     }
   }),
 )
 
 const edges = computed<Edge<ConnectionData>[]>(() =>
-  workflow.connections.map((connection) => {
-    const sides = connectionSides(workflow, layout.value, connection)
+  workflow.value.connections.map((connection) => {
+    const sides = connectionSides(workflow.value, layout.value, connection)
     return {
       id: connection.id,
       type: 'connection',
@@ -73,5 +90,20 @@ const edges = computed<Edge<ConnectionData>[]>(() =>
 
 function onDragStop({ nodes: dragged }: NodeDragEvent) {
   for (const node of dragged) moveNode(node.id, node.position)
+}
+
+// The Node Catalog opened from a connection's "+", placed next to it.
+const frame = ref<HTMLElement | null>(null)
+const pending = shallowRef<{ at: InsertAt; left: number; top: number } | null>(null)
+
+function openCatalog(at: InsertAt, event: MouseEvent) {
+  const bounds = frame.value?.getBoundingClientRect()
+  pending.value = { at, left: event.clientX - (bounds?.left ?? 0), top: event.clientY - (bounds?.top ?? 0) }
+}
+
+function insert(type: CatalogNodeTypeId) {
+  if (!pending.value) return
+  addCatalogNode(type, pending.value.at)
+  pending.value = null
 }
 </script>

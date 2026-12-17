@@ -1,6 +1,9 @@
+import { chainOf, type CatalogNode } from '../catalog/catalogNodes'
+import { isSilent } from '../catalog/nodeCatalog'
 import type { DrawingRevision, Finding, ProjectDocument, Scenario, ScriptStep, Task } from '../scenario/types'
+import { buildWorkflow, connectionBetween, nodeOfStep } from '../workflow/workflow'
 
-/** One stop of the playback sequence. Ticket 05 adds Catalog Node steps alongside script steps. */
+/** One stop of the playback sequence: a script step. */
 export interface ScriptPlaybackStep {
   readonly kind: 'script'
   /** Stable across recomputed sequences; identifies the stop in `visited`. */
@@ -8,7 +11,20 @@ export interface ScriptPlaybackStep {
   readonly step: ScriptStep
 }
 
-export type PlaybackStep = ScriptPlaybackStep
+/**
+ * One stop of the playback sequence: a Catalog Node, each time the project
+ * crosses its connection. It only narrates; it changes nothing in the project.
+ */
+export interface CatalogPlaybackStep {
+  readonly kind: 'catalog'
+  /** `catalog:<node id>:<crossing>`, the crossing counted from 1; stable across recomputed sequences. */
+  readonly key: string
+  readonly node: CatalogNode
+  /** The illustrative date: that of the script step the project is moving on to. */
+  readonly date: string
+}
+
+export type PlaybackStep = ScriptPlaybackStep | CatalogPlaybackStep
 
 /** Where the presenter stands. Pure value: every operation returns a new one. */
 export interface Playback {
@@ -17,16 +33,60 @@ export interface Playback {
   readonly position: number
   /** Keys of every step the presenter has stood on since the last Reset; the rest are skipped. */
   readonly visited: ReadonlySet<string>
+  /**
+   * Keys of Catalog Node steps added behind the position: they have not happened,
+   * so the Timeline leaves them out until the presenter goes back past them.
+   */
+  readonly addedBehind: ReadonlySet<string>
 }
 
-/** The playback sequence for a Scenario: its script steps, in order. */
-export function buildSequence(scenario: Scenario): PlaybackStep[] {
-  return scenario.steps.map((step) => ({ kind: 'script', key: `script:${step.id}`, step }))
+/**
+ * The playback sequence: the Scenario's script steps, with a stop for each
+ * Catalog Node each time the project crosses its connection. Silent Catalog
+ * Nodes (script) add no stop.
+ */
+export function buildSequence(scenario: Scenario, catalogNodes: readonly CatalogNode[] = []): PlaybackStep[] {
+  const workflow = buildWorkflow(scenario)
+  const crossings = new Map<string, number>()
+  const scriptSteps = scenario.steps.map((step): ScriptPlaybackStep => ({ kind: 'script', key: `script:${step.id}`, step }))
+  return scriptSteps.flatMap((scriptStep, index): PlaybackStep[] => {
+    const previous = scriptSteps[index - 1]
+    if (!previous) return [scriptStep]
+    const crossed = connectionBetween(workflow, nodeOfStep(previous), nodeOfStep(scriptStep))
+    if (!crossed) return [scriptStep]
+    const stops = chainOf(catalogNodes, crossed.id)
+      .filter((node) => !isSilent(node.type))
+      .map((node): CatalogPlaybackStep => {
+        const crossing = (crossings.get(node.id) ?? 0) + 1
+        crossings.set(node.id, crossing)
+        return { kind: 'catalog', key: `catalog:${node.id}:${crossing}`, node, date: scriptStep.step.date }
+      })
+    return [...stops, scriptStep]
+  })
 }
 
 /** Playback standing on the first step of the sequence. */
 export function start(sequence: readonly PlaybackStep[]): Playback {
-  return moveTo({ sequence, position: 0, visited: new Set() }, 0)
+  return moveTo({ sequence, position: 0, visited: new Set(), addedBehind: new Set() }, 0)
+}
+
+/**
+ * Swaps in a recomputed sequence (Catalog Nodes added, changed or removed),
+ * keeping the presenter on the same step. If that step is gone, they stay on
+ * the step before it. Stops added behind the position have not happened.
+ */
+export function withSequence(playback: Playback, sequence: readonly PlaybackStep[]): Playback {
+  const keys = sequence.map((step) => step.key)
+  const standing = playback.sequence
+    .slice(0, playback.position + 1)
+    .reverse()
+    .find((step) => keys.includes(step.key))
+  const position = standing ? keys.indexOf(standing.key) : 0
+  const known = new Set(playback.sequence.map((step) => step.key))
+  const addedBehind = new Set(
+    keys.filter((key, index) => index < position && (playback.addedBehind.has(key) || !known.has(key))),
+  )
+  return { sequence, position, visited: playback.visited, addedBehind }
 }
 
 /** One step on; on the last step it changes nothing. */
@@ -50,7 +110,11 @@ export function jumpTo(playback: Playback, position: number): Playback {
 function moveTo(playback: Playback, position: number): Playback {
   const target = playback.sequence[position]
   if (!target) return playback
-  return { ...playback, position, visited: new Set(playback.visited).add(target.key) }
+  // Going back past a stop added behind lets it happen when the project crosses it again.
+  const addedBehind = new Set(
+    [...playback.addedBehind].filter((key) => playback.sequence.findIndex((step) => step.key === key) < position),
+  )
+  return { ...playback, position, visited: new Set(playback.visited).add(target.key), addedBehind }
 }
 
 /** Back to the first step. */
@@ -99,7 +163,7 @@ export function derive(scenario: Scenario, playback: Playback): ProjectState {
   const current = playback.sequence[playback.position]
   if (!current) throw new Error(`No playback step at position ${playback.position}`)
 
-  const happened = playback.sequence.slice(0, playback.position + 1)
+  const happened = playback.sequence.slice(0, playback.position + 1).filter((step) => !playback.addedBehind.has(step.key))
   const taskStatus = new Map<string, TaskStatus>()
   const drawings = new Map<string, DrawingState>()
   const documents: ProjectState['documents'][number][] = []
@@ -111,7 +175,7 @@ export function derive(scenario: Scenario, playback: Playback): ProjectState {
   }
 
   for (const playbackStep of happened) {
-    // Only script steps change the Certification Project; Catalog Node steps (ticket 05) only narrate.
+    // Only script steps change the Certification Project; Catalog Node steps only narrate.
     if (playbackStep.kind !== 'script') continue
     const { step } = playbackStep
     for (const effect of step.effects) {

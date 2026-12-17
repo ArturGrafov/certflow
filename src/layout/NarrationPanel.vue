@@ -8,11 +8,14 @@
     </div>
     <StepIndicator />
     <div class="min-h-0 flex-1 overflow-auto">
-      <h3 class="font-semibold">{{ text(step.title) }}</h3>
+      <h3 class="font-semibold">{{ step.title }}</h3>
       <p class="text-xs text-slate-500" data-testid="step-meta">
-        {{ actorLabel }} · {{ date(step.date) }}
+        {{ step.actor }} · {{ step.date }}
+        <span v-if="step.simulated" class="ml-1 rounded bg-indigo-50 px-1.5 py-0.5 text-indigo-800" data-testid="step-simulated">
+          {{ t('narration.simulated') }}
+        </span>
       </p>
-      <p class="mt-2 text-sm leading-relaxed" data-testid="narration-text">{{ text(step.narration) }}</p>
+      <p class="mt-2 text-sm leading-relaxed" data-testid="narration-text">{{ step.narration }}</p>
     </div>
     <div class="flex gap-2">
       <button type="button" :class="secondary" data-testid="back" :disabled="state.stepNumber === 1" @click="back()">
@@ -32,16 +35,15 @@
 import { computed } from 'vue'
 import { useI18n } from '../i18n/i18n'
 import { usePlayback } from '../playback/usePlayback'
-import { useScenarioText } from './scenarioText'
 import StepIndicator from './StepIndicator.vue'
+import { useStepText } from './stepText'
 
-const { t, text, date } = useI18n()
+const { t } = useI18n()
 const { state, next, back, reset } = usePlayback()
-const { actor } = useScenarioText()
+const stepText = useStepText()
 
 const secondary =
   'rounded-md border border-slate-300 bg-white px-4 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40'
 
-const step = computed(() => state.value.current.step)
-const actorLabel = computed(() => actor(step.value.actor))
+const step = computed(() => stepText(state.value.current))
 </script>
