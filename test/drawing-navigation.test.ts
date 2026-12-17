@@ -41,6 +41,9 @@ describe('Drawing tab under Back and jumps', () => {
     clock.advance(10_000)
     await flushPromises()
 
+    expect(checkStatus(page)).toBe('Prüfung abgeschlossen')
+    expect(markerCount(page)).toBe(0)
+    await next(page)
     expect(markerCount(page)).toBe(3)
     expect(findingStatuses(page)).toEqual(Array(3).fill('vorgeschlagen (KI)'))
   })
@@ -86,6 +89,8 @@ describe('Drawing tab under Back and jumps', () => {
     await flushPromises()
 
     expect(shownRevision(page)).toBe('A')
+    expect(checkStatus(page)).toBe('Prüfung abgeschlossen')
+    await next(page)
     expect(checkStatus(page)).toContain('3 Befunde vorgeschlagen')
   })
 })
