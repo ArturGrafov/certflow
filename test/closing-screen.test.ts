@@ -88,7 +88,7 @@ describe('Closing screen', () => {
     await settle()
     await addCatalogNode(page, 'loop', 'sendMail')
     await next(page, 3)
-    await jumpTo(page, 18)
+    await jumpTo(page, 17)
 
     await next(page)
 

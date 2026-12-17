@@ -5,6 +5,7 @@ import {
   back,
   currentStep,
   jumpTo,
+  jumpToCatalogStop,
   clickCanvas,
   deleteCatalogNode,
   editNodeField,
@@ -109,7 +110,7 @@ describe('Configuring Catalog Nodes', () => {
     expect(narration(page)).toBe('✔ Freigabe erteilt durch Dr. Weber')
 
     await jumpTo(page, 1)
-    await jumpTo(page, 4)
+    await jumpToCatalogStop(page, 0)
     expect(narration(page)).toBe('✔ Freigabe erteilt durch Dr. Weber')
     await selectNode(page, approval)
     expect(nodePanel(page)).toContainEqual({ label: 'Freigabe durch', value: 'Dr. Weber' })

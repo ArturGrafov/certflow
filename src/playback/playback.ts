@@ -139,15 +139,27 @@ export interface DrawingState {
 /** The project as it stands at the current position. Views read only this. */
 export interface ProjectState {
   readonly current: PlaybackStep
-  /** 1-based number of the current step, and the sequence's length. */
+  /**
+   * The script step's number (1-based, as in the Scenario) of the current step,
+   * or, on a Catalog Node stop, of the script step before it; and the number of
+   * script steps. Catalog Node stops are not numbered.
+   */
   readonly stepNumber: number
   readonly stepCount: number
+  /** Whether the presenter stands on the first step, so Back has nowhere to go. */
+  readonly atStart: boolean
   /**
-   * Every step of the sequence with where it stands relative to the position and
-   * its 0-based `position` in the sequence. Stops added behind are left out: they
-   * have not happened and cannot be stood on until the presenter goes back past them.
+   * Every step of the sequence with where it stands relative to the position, its
+   * 0-based `position` in the sequence and, for script steps, its `number`.
+   * Stops added behind are left out: they have not happened and cannot be stood
+   * on until the presenter goes back past them.
    */
-  readonly steps: readonly { readonly playbackStep: PlaybackStep; readonly status: StepStatus; readonly position: number }[]
+  readonly steps: readonly {
+    readonly playbackStep: PlaybackStep
+    readonly status: StepStatus
+    readonly position: number
+    readonly number?: number
+  }[]
   /** Every step up to and including the current one; `skipped` if the presenter jumped over it. */
   readonly timeline: readonly { readonly playbackStep: PlaybackStep; readonly skipped: boolean }[]
   /** Every Task opened so far, in the order opened. */
@@ -225,17 +237,20 @@ export function derive(scenario: Scenario, playback: Playback): ProjectState {
     }
   }
 
+  const scriptNumber = (step: PlaybackStep) => (step.kind === 'script' ? scenario.steps.indexOf(step.step) + 1 : undefined)
   const steps = playback.sequence
     .map((playbackStep, index): ProjectState['steps'][number] => ({
       playbackStep,
       position: index,
       status: index < playback.position ? 'done' : index === playback.position ? 'current' : 'upcoming',
+      number: scriptNumber(playbackStep),
     }))
     .filter(({ playbackStep }) => !playback.addedBehind.has(playbackStep.key))
   return {
     current,
-    stepNumber: steps.findIndex(({ status }) => status === 'current') + 1,
-    stepCount: steps.length,
+    stepNumber: happened.reduce((number, step) => scriptNumber(step) ?? number, 0),
+    stepCount: scenario.steps.length,
+    atStart: playback.position === 0,
     steps,
     timeline: happened.map((playbackStep) => ({ playbackStep, skipped: !playback.visited.has(playbackStep.key) })),
     tasks: [...taskStatus].map(([taskId, status]) => ({ task: findById(scenario.tasks, taskId, 'Task'), status })),

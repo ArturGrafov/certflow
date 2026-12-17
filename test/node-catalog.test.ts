@@ -106,7 +106,8 @@ describe('Node Catalog', () => {
 
     await next(page, 17 + 3 - 1)
 
-    expect(currentStep(page)).toBe(17 + 3)
+    expect(currentStep(page)).toBe(17)
+    expect(page.get('[data-testid="step-counter"]').text()).toContain('17 / 17')
     await openTab(page, 'timeline')
     const titles = timelineRows(page).map((row) => row.text)
     expect(titles.filter((text) => text.includes('Kundenportal benachrichtigen'))).toHaveLength(1)
@@ -218,7 +219,7 @@ describe('Node Catalog', () => {
     await settle()
     await addCatalogNode(page, 'enquiry->preliminaryMeeting', 'sendMail')
 
-    await jumpTo(page, 4)
+    await jumpTo(page, 3)
 
     await openTab(page, 'timeline')
     expect(timelineRows(page).map((row) => ({ mail: row.text.includes('Mail senden'), skipped: row.skipped }))).toEqual([

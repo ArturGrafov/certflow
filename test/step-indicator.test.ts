@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { mountApp } from './support/mountApp'
-import { currentStep, jumpTo, narration, next, startDemo, stepStatuses } from './support/story'
+import { addCatalogNode, catalogEntries, currentStep, jumpTo, narration, next, settle, startDemo, stepStatuses } from './support/story'
 
 const statuses = (done: number, total = 17) => [
   ...Array<string>(done).fill('done'),
@@ -45,5 +45,31 @@ describe('step indicator', () => {
 
     expect(currentStep(page)).toBe(3)
     expect(stepStatuses(page)).toEqual(statuses(2))
+  })
+
+  it('keeps the script steps numbered 1 to 17 with Catalog Node stops as unnumbered entries between them', async () => {
+    const { page } = mountApp()
+    await startDemo(page)
+    await settle()
+    await addCatalogNode(page, 'enquiry->preliminaryMeeting', 'sendMail')
+    await addCatalogNode(page, 'order->submitDrawing', 'waitDeadline')
+
+    const entries = page.get('[data-testid="step-indicator"]').findAll('button')
+    expect(entries.map((entry) => entry.text())).toEqual(['1', '✉', '2', '3', '⏳', ...Array.from({ length: 14 }, (_, i) => String(i + 4))])
+    expect(stepStatuses(page)).toEqual(statuses(0))
+    expect(page.get('[data-testid="step-counter"]').text()).toContain('1 / 17')
+
+    await next(page)
+    expect(narration(page)).toContain('Mail an Nordhafen')
+    expect(catalogEntries(page).map((entry) => entry.status)).toEqual(['current', 'upcoming'])
+    expect(page.get('[data-testid="step-counter"]').text()).toContain('/ 17')
+
+    await jumpTo(page, 5)
+
+    expect(currentStep(page)).toBe(5)
+    expect(page.get('[data-testid="step-counter"]').text()).toContain('5 / 17')
+    expect(narration(page)).toContain('Zeichnungsprüfung')
+    expect(stepStatuses(page)).toEqual(statuses(4))
+    expect(catalogEntries(page).map((entry) => entry.status)).toEqual(['done', 'done'])
   })
 })
