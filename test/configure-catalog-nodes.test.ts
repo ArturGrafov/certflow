@@ -2,12 +2,16 @@ import { describe, expect, it } from 'vitest'
 import { mountApp } from './support/mountApp'
 import {
   addCatalogNode,
+  back,
+  currentStep,
+  jumpTo,
   clickCanvas,
   editNodeField,
   narration,
   next,
   nodePanel,
   openTab,
+  reset,
   selectNode,
   settle,
   startDemo,
@@ -74,5 +78,59 @@ describe('Configuring Catalog Nodes', () => {
     expect(narration(page)).toBe('✉ Mail an Nordhafen Intralogistik GmbH gesendet: Reminder test planning')
     await openTab(page, 'timeline')
     expect(timelineRows(page)[3]?.text).toContain('✉ Erinnerung')
+  })
+
+  it('re-narrates the stop the presenter stands on as they type, keeping them on that step', async () => {
+    const { page } = mountApp()
+    await startDemo(page)
+    await settle()
+    const wait = await addCatalogNode(page, 'order->submitDrawing', 'waitDeadline')
+    await next(page, 3)
+    const step = currentStep(page)
+
+    await selectNode(page, wait)
+    await editNodeField(page, 'Dauer', '3 Wochen')
+
+    expect(currentStep(page)).toBe(step)
+    expect(narration(page)).toBe('⏳ Frist abgewartet: 3 Wochen')
+  })
+
+  it('keeps the edits through Back and jumps', async () => {
+    const { page } = mountApp()
+    await startDemo(page)
+    await settle()
+    const approval = await addCatalogNode(page, 'order->submitDrawing', 'humanApproval')
+    await selectNode(page, approval)
+    await editNodeField(page, 'Freigabe durch', 'Dr. Weber')
+
+    await next(page, 4)
+    await back(page)
+    expect(narration(page)).toBe('✔ Freigabe erteilt durch Dr. Weber')
+
+    await jumpTo(page, 1)
+    await jumpTo(page, 4)
+    expect(narration(page)).toBe('✔ Freigabe erteilt durch Dr. Weber')
+    await selectNode(page, approval)
+    expect(nodePanel(page)).toContainEqual({ label: 'Freigabe durch', value: 'Dr. Weber' })
+  })
+
+  it('discards the edits with the node on Reset: the panel closes and a new node starts from its defaults', async () => {
+    const { page } = mountApp()
+    await startDemo(page)
+    await settle()
+    const mail = await addCatalogNode(page, 'order->submitDrawing', 'sendMail')
+    await selectNode(page, mail)
+    await editNodeField(page, 'Betreff', 'Reminder test planning')
+
+    await reset(page)
+    await settle()
+    expect(nodePanel(page)).toBeNull()
+    expect(workflowNodes(page).some((node) => node.id === mail)).toBe(false)
+
+    const again = await addCatalogNode(page, 'order->submitDrawing', 'sendMail')
+    await selectNode(page, again)
+    expect(nodePanel(page)).toContainEqual({ label: 'Betreff', value: 'Statusmeldung zu Ihrem Verfahren' })
+    await next(page, 3)
+    expect(narration(page)).toBe('✉ Mail an Nordhafen Intralogistik GmbH gesendet: Statusmeldung zu Ihrem Verfahren')
   })
 })
