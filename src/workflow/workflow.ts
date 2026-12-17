@@ -278,13 +278,15 @@ export function insertionPosition(workflow: Workflow, layout: Layout, id: string
     const gap = Math.abs(to.x - from.x) - (from.width + to.width) / 2
     if (gap < width + insertionMargin) {
       centre.y = Math.max(from.y + from.height / 2, to.y + to.height / 2) + height / 2 + insertionMargin
-      alternatives = [{ x: from.x, y: centre.y }, { x: to.x, y: centre.y }]
+      const y = centre.y + besideNeighbourMargin - insertionMargin
+      alternatives = [{ x: from.x, y }, { x: to.x, y }]
     }
   } else {
     const gap = Math.abs(to.y - from.y) - (from.height + to.height) / 2
     if (gap < height + insertionMargin) {
       centre.x = Math.max(from.x + from.width / 2, to.x + to.width / 2) + width / 2 + insertionMargin
-      alternatives = [{ x: centre.x, y: from.y }, { x: centre.x, y: to.y }]
+      const x = centre.x + besideNeighbourMargin - insertionMargin
+      alternatives = [{ x, y: from.y }, { x, y: to.y }]
     }
   }
   // Every other node is in the way, and so is a frame unless the new node sits inside it.
@@ -301,3 +303,8 @@ export function insertionPosition(workflow: Workflow, layout: Layout, id: string
 
 /** The space kept between a new Catalog Node and its neighbours, in canvas pixels. */
 const insertionMargin = 8
+/**
+ * The space kept when a new Catalog Node sits straight beside one neighbour: room
+ * for the connection between them to run straight instead of doubling back over the node.
+ */
+const besideNeighbourMargin = 40
