@@ -68,10 +68,11 @@ function showFinding(findingId: string) {
 }
 
 // A running Drawing Check is the visual focus: bring its drawing to the front.
+// Keyed on the step, so a recomputed sequence (Catalog Nodes added or removed) does not count as arriving.
 watch(
-  () => state.value.current,
-  (current) => {
-    if (checkedRevision(current)) tab.value = 'drawing'
+  () => state.value.current.key,
+  () => {
+    if (checkedRevision(state.value.current)) tab.value = 'drawing'
   },
   { immediate: true },
 )

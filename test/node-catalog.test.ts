@@ -299,4 +299,26 @@ describe('Node Catalog', () => {
     await openTab(page, 'timeline')
     expect(timelineRows(page).map((row) => row.skipped)).toEqual([false, false])
   })
+
+  it('adding a Catalog Node during a Drawing Check leaves the project panel on the tab the presenter chose', async () => {
+    const { page } = mountApp()
+    await startDemo(page)
+    await next(page, 4)
+    await openTab(page, 'timeline')
+
+    await addCatalogNode(page, 'enquiry->preliminaryMeeting', 'sendMail')
+
+    expect(page.get('[data-testid="tab-timeline"]').attributes('aria-selected')).toBe('true')
+  })
+
+  it('offers the Node Catalog in English with ?lang=en', async () => {
+    const { page } = mountApp({ lang: 'en' })
+    await startDemo(page)
+    await settle()
+
+    await page.get('[data-testid="connection-add"][data-connection-id="loop"]').trigger('click')
+
+    expect(catalogMenuTypes(page).map((type) => type.name)).toContain('Archive to DMS')
+    expect(catalogMenuTypes(page).find((type) => type.type === 'script')?.description).toBe('Placeholder for custom logic; not run here.')
+  })
 })
