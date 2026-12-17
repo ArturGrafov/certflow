@@ -132,4 +132,22 @@ describe('Node Catalog', () => {
     expect(timelineRows(page).filter((row) => row.text.includes('Kundenportal benachrichtigen'))).toHaveLength(1)
     expect(timelineRows(page).some((row) => row.skipped)).toBe(false)
   })
+
+  it('lights up the script node when the project passes it, with no stop and no narration of its own', async () => {
+    const { page } = mountApp()
+    await startDemo(page)
+    await settle()
+    const script = await addCatalogNode(page, 'order->submitDrawing', 'script')
+    expect(workflowNodes(page).find((node) => node.id === script)?.status).toBe('upcoming')
+
+    await next(page, 3)
+
+    expect(currentStep(page)).toBe(4)
+    expect(page.get('[data-testid="step-counter"]').text()).toContain('/ 17')
+    expect(narration(page)).toContain('Revision A')
+    await settle()
+    expect(workflowNodes(page).find((node) => node.id === script)?.status).toBe('done')
+    await openTab(page, 'timeline')
+    expect(timelineRows(page).some((row) => row.text.includes('Skript'))).toBe(false)
+  })
 })
