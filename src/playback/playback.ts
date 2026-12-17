@@ -110,6 +110,9 @@ export function jumpTo(playback: Playback, position: number): Playback {
 function moveTo(playback: Playback, position: number): Playback {
   const target = playback.sequence[position]
   if (!target) return playback
+  // A stop added behind has not happened, so nothing lands on it: Back goes past it
+  // and it happens when the project reaches it again.
+  if (playback.addedBehind.has(target.key)) return moveTo(playback, position - 1)
   // Going back past a stop added behind lets it happen when the project crosses it again.
   const addedBehind = new Set(
     [...playback.addedBehind].filter((key) => playback.sequence.findIndex((step) => step.key === key) < position),
@@ -139,8 +142,12 @@ export interface ProjectState {
   /** 1-based number of the current step, and the sequence's length. */
   readonly stepNumber: number
   readonly stepCount: number
-  /** Every step of the sequence with where it stands relative to the position. */
-  readonly steps: readonly { readonly playbackStep: PlaybackStep; readonly status: StepStatus }[]
+  /**
+   * Every step of the sequence with where it stands relative to the position and
+   * its 0-based `position` in the sequence. Stops added behind are left out: they
+   * have not happened and cannot be stood on until the presenter goes back past them.
+   */
+  readonly steps: readonly { readonly playbackStep: PlaybackStep; readonly status: StepStatus; readonly position: number }[]
   /** Every step up to and including the current one; `skipped` if the presenter jumped over it. */
   readonly timeline: readonly { readonly playbackStep: PlaybackStep; readonly skipped: boolean }[]
   /** Every Task opened so far, in the order opened. */
@@ -218,14 +225,18 @@ export function derive(scenario: Scenario, playback: Playback): ProjectState {
     }
   }
 
+  const steps = playback.sequence
+    .map((playbackStep, index): ProjectState['steps'][number] => ({
+      playbackStep,
+      position: index,
+      status: index < playback.position ? 'done' : index === playback.position ? 'current' : 'upcoming',
+    }))
+    .filter(({ playbackStep }) => !playback.addedBehind.has(playbackStep.key))
   return {
     current,
-    stepNumber: playback.position + 1,
-    stepCount: playback.sequence.length,
-    steps: playback.sequence.map((playbackStep, index) => ({
-      playbackStep,
-      status: index < playback.position ? 'done' : index === playback.position ? 'current' : 'upcoming',
-    })),
+    stepNumber: steps.findIndex(({ status }) => status === 'current') + 1,
+    stepCount: steps.length,
+    steps,
     timeline: happened.map((playbackStep) => ({ playbackStep, skipped: !playback.visited.has(playbackStep.key) })),
     tasks: [...taskStatus].map(([taskId, status]) => ({ task: findById(scenario.tasks, taskId, 'Task'), status })),
     drawings: [...drawings.values()],

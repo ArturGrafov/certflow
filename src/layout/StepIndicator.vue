@@ -6,10 +6,11 @@
         class="h-7 w-7 rounded-full border text-xs font-medium"
         :class="styles[entry.status]"
         :data-step="index + 1"
+        :data-catalog-stop="entry.playbackStep.kind === 'catalog' ? '' : undefined"
         :data-status="entry.status"
         :aria-current="entry.status === 'current' ? 'step' : undefined"
         :title="stepText(entry.playbackStep).title"
-        @click="jumpTo(index)"
+        @click="jumpTo(entry.position)"
       >
         {{ index + 1 }}
       </button>

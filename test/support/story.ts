@@ -48,6 +48,14 @@ export function stepStatuses(page: Page): string[] {
     .map((entry) => entry.attributes('data-status') ?? '')
 }
 
+/** The step indicator's unnumbered Catalog Node entries, in order, with their title and status. */
+export function catalogEntries(page: Page): { title: string; status: string }[] {
+  return page
+    .get('[data-testid="step-indicator"]')
+    .findAll('[data-catalog-stop]')
+    .map((entry) => ({ title: entry.attributes('title') ?? '', status: entry.attributes('data-status') ?? '' }))
+}
+
 /** Opens a project panel tab. */
 export async function openTab(page: Page, tab: 'tasks' | 'timeline' | 'drawing' | 'documents'): Promise<void> {
   await page.get(`[data-testid="tab-${tab}"]`).trigger('click')
