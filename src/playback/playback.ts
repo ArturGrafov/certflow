@@ -117,11 +117,6 @@ function moveTo(playback: Playback, position: number): Playback {
   return { ...playback, position, visited: new Set(playback.visited).add(target.key), addedBehind }
 }
 
-/** Back to the first step. */
-export function reset(playback: Playback): Playback {
-  return start(playback.sequence)
-}
-
 export type StepStatus = 'done' | 'current' | 'upcoming'
 
 export type TaskStatus = 'open' | 'done'
