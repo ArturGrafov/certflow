@@ -88,3 +88,36 @@ export function workflowConnections(page: Page): { id: string; between: string; 
     taken: connection.attributes('data-taken') === 'true',
   }))
 }
+
+/** Clicks the "+" on a connection, opening the Node Catalog for it. */
+export async function openCatalog(page: Page, connectionId: string): Promise<void> {
+  await settle()
+  await page.get(`[data-testid="connection-add"][data-connection-id="${connectionId}"]`).trigger('click')
+}
+
+/** The open Node Catalog's entries, as shown: icon, name and description. */
+export function catalogMenuTypes(page: Page): { type: string; icon: string; name: string; description: string }[] {
+  return page.get('[data-testid="catalog-menu"]').findAll('[data-testid="catalog-type"]').map((entry) => ({
+    type: entry.attributes('data-type') ?? '',
+    icon: entry.get('[data-testid="catalog-type-icon"]').text(),
+    name: entry.get('[data-testid="catalog-type-name"]').text(),
+    description: entry.get('[data-testid="catalog-type-description"]').text(),
+  }))
+}
+
+/** Adds a Catalog Node of `type` with the "+" on a connection; returns the new node's id. */
+export async function addCatalogNode(page: Page, connectionId: string, type: string): Promise<string> {
+  const before = new Set(workflowNodes(page).map((node) => node.id))
+  await openCatalog(page, connectionId)
+  await page.get(`[data-testid="catalog-menu"] [data-testid="catalog-type"][data-type="${type}"]`).trigger('click')
+  await settle()
+  const added = workflowNodes(page).find((node) => !before.has(node.id))
+  if (!added) throw new Error(`No Catalog Node appeared on '${connectionId}'`)
+  return added.id
+}
+
+/** Clicks a Catalog Node's delete button. */
+export async function deleteCatalogNode(page: Page, id: string): Promise<void> {
+  await page.get(`[data-testid="workflow-node"][data-node-id="${id}"] [data-testid="catalog-node-delete"]`).trigger('click')
+  await settle()
+}

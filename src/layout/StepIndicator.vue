@@ -8,7 +8,7 @@
         :data-step="index + 1"
         :data-status="entry.status"
         :aria-current="entry.status === 'current' ? 'step' : undefined"
-        :title="text(entry.playbackStep.step.title)"
+        :title="stepText(entry.playbackStep).title"
         @click="jumpTo(index)"
       >
         {{ index + 1 }}
@@ -21,8 +21,10 @@
 import { useI18n } from '../i18n/i18n'
 import type { StepStatus } from '../playback/playback'
 import { usePlayback } from '../playback/usePlayback'
+import { useStepText } from './stepText'
 
-const { t, text } = useI18n()
+const { t } = useI18n()
+const stepText = useStepText()
 const { state, jumpTo } = usePlayback()
 
 const styles: Record<StepStatus, string> = {

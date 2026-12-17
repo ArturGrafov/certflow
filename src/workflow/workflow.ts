@@ -1,3 +1,5 @@
+import { chainOf, type CatalogNode, type InsertAt } from '../catalog/catalogNodes'
+import { isSilent } from '../catalog/nodeCatalog'
 import type { PlaybackStep, ProjectState } from '../playback/playback'
 import type { Localized, Position, Scenario } from '../scenario/types'
 
@@ -17,16 +19,31 @@ export interface ProcessNode {
   readonly frame?: { readonly width: number; readonly height: number }
 }
 
-export type WorkflowNode = ProcessNode
+/** A Catalog Node the presenter added, drawn on the connection it sits on. */
+export interface CatalogWorkflowNode {
+  readonly kind: 'catalog'
+  readonly id: string
+  readonly node: CatalogNode
+  /** Set when both ends of its connection sit inside the same Phase's frame. */
+  readonly parentId?: string
+}
+
+export type WorkflowNode = ProcessNode | CatalogWorkflowNode
 
 /** A connection between two nodes, which the project crosses when it moves from one to the other. */
 export interface Connection {
-  /** `<source>-><target>`, or the Scenario's id for the loop edge. Stable for the page's lifetime. */
+  /**
+   * `<source>-><target>`, or the Scenario's id for the loop edge. Stable for the
+   * page's lifetime. A segment of a Scenario connection carrying Catalog Nodes
+   * is `<scenario connection id>#<index>`.
+   */
   readonly id: string
   readonly source: string
   readonly target: string
-  /** The subflow's loop edge back to its first node. */
+  /** The subflow's loop edge back to its first node (or a segment of it). */
   readonly loop: boolean
+  /** Where a Catalog Node dropped on this connection goes: its Scenario connection and place in the chain. */
+  readonly insertAt: InsertAt
 }
 
 export interface Workflow {
@@ -40,14 +57,20 @@ export function connectionId(source: string, target: string): string {
   return `${source}->${target}`
 }
 
-const connect = (source: string, target: string): Connection => ({ id: connectionId(source, target), source, target, loop: false })
+const connect = (source: string, target: string): ScenarioConnection => ({ id: connectionId(source, target), source, target, loop: false })
+
+type ScenarioConnection = Omit<Connection, 'insertAt'>
 
 /** Where every node stands: top-left corner, relative to its parent if it has one. */
 export type Layout = Readonly<Record<string, Position>>
 
-export function buildWorkflow(scenario: Scenario): Workflow {
+/**
+ * The Workflow drawn from the Scenario and the presenter's Catalog Nodes: each
+ * Catalog Node replaces its connection by segments through it.
+ */
+export function buildWorkflow(scenario: Scenario, catalogNodes: readonly CatalogNode[] = []): Workflow {
   const { subflow } = scenario
-  const nodes = scenario.phases.flatMap((phase): ProcessNode[] => {
+  const processNodes = scenario.phases.flatMap((phase): ProcessNode[] => {
     const node: ProcessNode = { kind: 'process', id: phase.id, name: phase.name }
     if (phase.id !== subflow.phaseId) return [node]
     return [
@@ -60,13 +83,30 @@ export function buildWorkflow(scenario: Scenario): Workflow {
   const entry = (phaseId: string) => (phaseId === subflow.phaseId ? subflow.nodes[0]!.id : phaseId)
   const exit = (phaseId: string) => (phaseId === subflow.phaseId ? subflow.exitFrom : phaseId)
   const phaseIds = scenario.phases.map((phase) => phase.id)
-  const connections: Connection[] = phaseIds.slice(1).map((phaseId, index) => connect(exit(phaseIds[index]!), entry(phaseId)))
+  const scenarioConnections: ScenarioConnection[] = phaseIds.slice(1).map((phaseId, index) => connect(exit(phaseIds[index]!), entry(phaseId)))
   const subflowIds = subflow.nodes.map((node) => node.id)
-  connections.push(
+  scenarioConnections.push(
     ...subflowIds.slice(1).map((id, index) => connect(subflowIds[index]!, id)),
     { id: subflow.loopEdge.id, source: subflow.loopEdge.from, target: subflow.loopEdge.to, loop: true },
   )
-  return { nodes, connections }
+
+  const parentOf = (id: string) => processNodes.find((node) => node.id === id)?.parentId
+  const catalogWorkflowNodes: CatalogWorkflowNode[] = []
+  const connections = scenarioConnections.flatMap((connection): Connection[] => {
+    const chain = chainOf(catalogNodes, connection.id)
+    if (chain.length === 0) return [{ ...connection, insertAt: { connectionId: connection.id, index: 0 } }]
+    const parentId = parentOf(connection.source) === parentOf(connection.target) ? parentOf(connection.source) : undefined
+    catalogWorkflowNodes.push(...chain.map((node): CatalogWorkflowNode => ({ kind: 'catalog', id: node.id, node, parentId })))
+    const stops = [connection.source, ...chain.map((node) => node.id), connection.target]
+    return stops.slice(1).map((target, index) => ({
+      id: `${connection.id}#${index}`,
+      source: stops[index]!,
+      target,
+      loop: connection.loop,
+      insertAt: { connectionId: connection.id, index },
+    }))
+  })
+  return { nodes: [...processNodes, ...catalogWorkflowNodes], connections }
 }
 
 /** The layout the Scenario starts the canvas with. */
@@ -85,21 +125,29 @@ export interface ProcessNodeData {
   readonly status: NodeStatus
 }
 
+/** What a Catalog Node's view shows. */
+export interface CatalogNodeData {
+  readonly node: CatalogNode
+  readonly status: NodeStatus
+}
+
 /** What a connection's view shows. */
 export interface ConnectionData {
   readonly connection: Connection
   readonly taken: boolean
 }
 
-/** The innermost node a step stands on: its subflow node, or else its Phase. */
+/** The innermost node a step stands on: its Catalog Node, its subflow node, or else its Phase. */
 export function nodeOfStep(playbackStep: PlaybackStep): string {
+  if (playbackStep.kind === 'catalog') return playbackStep.node.id
   return playbackStep.step.subflowNodeId ?? playbackStep.step.phaseId
 }
 
 /** The node a step stands on, and the Phase framing it, if any. */
 function nodesOfStep(playbackStep: PlaybackStep): string[] {
   const node = nodeOfStep(playbackStep)
-  return node === playbackStep.step.phaseId ? [node] : [node, playbackStep.step.phaseId]
+  if (playbackStep.kind === 'catalog' || node === playbackStep.step.phaseId) return [node]
+  return [node, playbackStep.step.phaseId]
 }
 
 /** The connection the project crosses going from node `from` to node `to`; none if it stays put. */
@@ -110,25 +158,50 @@ export function connectionBetween(workflow: Workflow, from: string, to: string):
   return connection
 }
 
+/**
+ * The way from node `from` to node `to` when the project moves between them:
+ * the connections crossed and the Catalog Nodes passed through without a stop
+ * (silent ones, and ones added behind the presenter). Empty if it stays put.
+ */
+function route(workflow: Workflow, from: string, to: string): { connections: Connection[]; through: CatalogWorkflowNode[] } {
+  if (from === to) return { connections: [], through: [] }
+  const catalogNode = (id: string) => workflow.nodes.find((node): node is CatalogWorkflowNode => node.kind === 'catalog' && node.id === id)
+  for (const first of workflow.connections.filter((connection) => connection.source === from)) {
+    const connections = [first]
+    const through: CatalogWorkflowNode[] = []
+    let last = first
+    for (let passed = catalogNode(last.target); passed && last.target !== to; passed = catalogNode(last.target)) {
+      through.push(passed)
+      last = workflow.connections.find((connection) => connection.source === passed!.id)!
+      connections.push(last)
+    }
+    if (last.target === to) return { connections, through }
+  }
+  throw new Error(`The Workflow has no way from '${from}' to '${to}'`)
+}
+
+/** Each consecutive pair of nodes the project has stood on, up to the current step. */
+function routesTaken(workflow: Workflow, state: ProjectState) {
+  const path = state.timeline.map(({ playbackStep }) => nodeOfStep(playbackStep))
+  return path.slice(1).map((to, index) => route(workflow, path[index]!, to))
+}
+
 /** Ids of every connection the project has crossed up to the current step. */
 export function takenConnections(workflow: Workflow, state: ProjectState): Set<string> {
-  const path = state.timeline.map(({ playbackStep }) => nodeOfStep(playbackStep))
-  const taken = new Set<string>()
-  path.slice(1).forEach((to, index) => {
-    const connection = connectionBetween(workflow, path[index]!, to)
-    if (connection) taken.add(connection.id)
-  })
-  return taken
+  return new Set(routesTaken(workflow, state).flatMap(({ connections }) => connections.map((connection) => connection.id)))
 }
 
 /**
  * Every node's status at the current step: active where the project stands,
  * done where it has been, upcoming elsewhere. A node visited on an earlier pass
- * of the loop stays done.
+ * of the loop stays done; a silent Catalog Node (script) is done once passed.
  */
 export function nodeStatuses(workflow: Workflow, state: ProjectState): Record<string, NodeStatus> {
   const active = new Set(nodesOfStep(state.current))
   const reached = new Set(state.timeline.flatMap(({ playbackStep }) => nodesOfStep(playbackStep)))
+  for (const { through } of routesTaken(workflow, state)) {
+    for (const passed of through) if (isSilent(passed.node.type)) reached.add(passed.id)
+  }
   return Object.fromEntries(
     workflow.nodes.map(({ id }) => [id, active.has(id) ? 'active' : reached.has(id) ? 'done' : 'upcoming']),
   )
@@ -136,6 +209,15 @@ export function nodeStatuses(workflow: Workflow, state: ProjectState): Record<st
 
 /** Size of a Process Node that frames nothing, in canvas pixels. */
 export const processNodeSize = { width: 170, height: 56 } as const
+
+/** Size of a Catalog Node, in canvas pixels. */
+export const catalogNodeSize = { width: 160, height: 44 } as const
+
+/** A node's size on the canvas. */
+export function nodeSize(node: WorkflowNode): { readonly width: number; readonly height: number } {
+  if (node.kind === 'catalog') return catalogNodeSize
+  return node.frame ?? processNodeSize
+}
 
 export type Side = 'top' | 'right' | 'bottom' | 'left'
 
@@ -148,7 +230,7 @@ export function connectionSides(workflow: Workflow, layout: Layout, connection: 
     const node = workflow.nodes.find((candidate) => candidate.id === id)
     if (!node) throw new Error(`The Workflow has no node '${id}'`)
     const { x, y } = absolutePosition(workflow, layout, node)
-    const size = node.frame ?? processNodeSize
+    const size = nodeSize(node)
     return { x: x + size.width / 2, y: y + size.height / 2 }
   }
   const from = centre(connection.source)
@@ -167,3 +249,38 @@ function absolutePosition(workflow: Workflow, layout: Layout, node: WorkflowNode
   const origin = absolutePosition(workflow, layout, parent)
   return { x: origin.x + own.x, y: origin.y + own.y }
 }
+
+/**
+ * Where a newly inserted Catalog Node starts (relative to its parent): halfway
+ * between its two neighbours if it fits in the gap between them, or else beside
+ * that gap, so it covers neither.
+ */
+export function insertionPosition(workflow: Workflow, layout: Layout, id: string): Position {
+  const node = workflow.nodes.find((candidate) => candidate.id === id)
+  const incoming = workflow.connections.find((connection) => connection.target === id)
+  const outgoing = workflow.connections.find((connection) => connection.source === id)
+  if (!node || !incoming || !outgoing) throw new Error(`'${id}' is not wired into the Workflow`)
+  const box = (neighbourId: string) => {
+    const neighbour = workflow.nodes.find((candidate) => candidate.id === neighbourId)!
+    const { x, y } = absolutePosition(workflow, layout, neighbour)
+    const { width, height } = nodeSize(neighbour)
+    return { x: x + width / 2, y: y + height / 2, width, height }
+  }
+  const from = box(incoming.source)
+  const to = box(outgoing.target)
+  const centre = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }
+  const { width, height } = catalogNodeSize
+  if (Math.abs(to.x - from.x) >= Math.abs(to.y - from.y)) {
+    const gap = Math.abs(to.x - from.x) - (from.width + to.width) / 2
+    if (gap < width + insertionMargin) centre.y = Math.max(from.y + from.height / 2, to.y + to.height / 2) + height / 2 + insertionMargin
+  } else {
+    const gap = Math.abs(to.y - from.y) - (from.height + to.height) / 2
+    if (gap < height + insertionMargin) centre.x = Math.max(from.x + from.width / 2, to.x + to.width / 2) + width / 2 + insertionMargin
+  }
+  const parent = node.parentId ? workflow.nodes.find((candidate) => candidate.id === node.parentId) : undefined
+  const origin = parent ? absolutePosition(workflow, layout, parent) : { x: 0, y: 0 }
+  return { x: centre.x - width / 2 - origin.x, y: centre.y - height / 2 - origin.y }
+}
+
+/** The space kept between a new Catalog Node and its neighbours, in canvas pixels. */
+const insertionMargin = 8

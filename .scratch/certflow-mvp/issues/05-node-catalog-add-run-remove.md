@@ -6,15 +6,38 @@ Spec: `.scratch/certflow-mvp/spec.md`
 
 **Blocked by:** 03
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Node Catalog registry: per type an id, icon, DE/EN name and description, fields with DE/EN defaults, and a narration template; script has no narration.
-- [ ] Playback computes the playback sequence from script steps plus Catalog Nodes; adding/removing nodes keeps the presenter on the same script step.
-- [ ] "+" on a connection → choose a type → node appears wired in (S1 test).
-- [ ] Crossing the connection stops at the Catalog Node with default narration and a Timeline entry (S1 test).
-- [ ] A Catalog Node on the loop edge runs twice in a full playthrough (S1 test).
-- [ ] Script node lights up but adds no stop and no narration (S1 test).
-- [ ] A node added behind the current step does not appear in the Timeline until playback crosses it again after Back or Reset (S1 test).
-- [ ] Deleting a Catalog Node rewires its neighbours; Process Nodes still cannot be deleted (S1 test).
-- [ ] Catalog Nodes persist through Back and jump; Reset removes them (S1 test).
-- [ ] `## Comments` names the registry and Catalog Node shapes for tickets 06–08.
+- [x] Node Catalog registry: per type an id, icon, DE/EN name and description, fields with DE/EN defaults, and a narration template; script has no narration.
+- [x] Playback computes the playback sequence from script steps plus Catalog Nodes; adding/removing nodes keeps the presenter on the same script step.
+- [x] "+" on a connection → choose a type → node appears wired in (S1 test).
+- [x] Crossing the connection stops at the Catalog Node with default narration and a Timeline entry (S1 test).
+- [x] A Catalog Node on the loop edge runs twice in a full playthrough (S1 test).
+- [x] Script node lights up but adds no stop and no narration (S1 test).
+- [x] A node added behind the current step does not appear in the Timeline until playback crosses it again after Back or Reset (S1 test).
+- [x] Deleting a Catalog Node rewires its neighbours; Process Nodes still cannot be deleted (S1 test).
+- [x] Catalog Nodes persist through Back and jump; Reset removes them (S1 test).
+- [x] `## Comments` names the registry and Catalog Node shapes for tickets 06–08.
+
+## Comments
+
+**Shared shapes later tickets extend**
+
+- **Node Catalog registry:** `src/catalog/nodeCatalog.ts`. `nodeCatalog: CatalogNodeType[]` in menu order; `CatalogNodeType { id: CatalogNodeTypeId, icon (one symbol), name, description, fields: CatalogField[], narration? }` (all texts `Localized`). `CatalogField { id, label: Localized, default: FieldDefault }`; `FieldDefault` is `Localized` or `{ actor: ActorId }` (filled with the Scenario actor's organisation, else role, so the catalog names no party). `narration` is a template with `{fieldId}` placeholders (`fillTemplate`); script has no fields and no narration (`isSilent(type)`). `catalogType(id)` looks a type up. Type ids: `sendMail` (recipient, subject), `notifyPortal` (message), `waitDeadline` (duration), `humanApproval` (approver), `condition` (condition), `createTask` (task, assignee), `generateDocument` (template), `callWebhook` (url), `signDocument` (document, signer), `archiveDms` (folder), `script`.
+- **Catalog Node (presenter state):** `src/catalog/catalogNodes.ts`. `CatalogNode { id ('catalog-<n>'), type, connectionId (the Scenario connection it sits on), label?, values: Record<fieldId, string> }`; an absent label/value shows the type's name/field default in the current language, an entered one is shown as typed in both languages. `InsertAt { connectionId, index }` (index in the chain of Catalog Nodes on that Scenario connection, 0 = right after its source). Pure ops: `chainOf`, `insertCatalogNode`, `removeCatalogNode`, `updateCatalogNode(nodes, id, { label?, values? })` (values merge).
+- **Texts:** `src/catalog/catalogText.ts` `useCatalogText()` → `label(node)`, `fieldValue(node, field)` (entered or default; ticket 06 prefills its inputs from this), `narration(node)`. `src/layout/stepText.ts` `useStepText()(playbackStep)` → `{ title, actor, date, narration, simulated }` for either kind of stop; the narration panel, step indicator and Timeline use it (ticket 08's audit trail should too). A Catalog Node stop is titled `<icon> <label>`, acted by CertFlow, dated with the script step the project moves on to, and the narration panel shows a "simuliert" badge (`step-simulated`).
+- **Playback:** `PlaybackStep = ScriptPlaybackStep | CatalogPlaybackStep { kind: 'catalog', key: 'catalog:<nodeId>:<crossing>', node, date }`. `buildSequence(scenario, catalogNodes)` inserts each non-silent node's stop before the script step whose crossing passes its Scenario connection (base graph + `connectionBetween`), once per crossing. `Playback` gained `addedBehind` (keys of stops added behind the position: left out of `ProjectState.timeline` until the presenter moves to or before them). `withSequence(playback, sequence)` swaps in a recomputed sequence keeping the current key (or the nearest earlier surviving stop if the current one was removed). `derive` still folds only script steps, so `state.timeline` contains Catalog Node stops (ticket 08: count `kind === 'catalog'` with `node.type === 'sendMail'` for "messages sent"); `stepCount`/step indicator include them.
+- **`usePlayback()` additions:** `catalogNodes` (`Ref<readonly CatalogNode[]>`), `addCatalogNode(type, at: InsertAt): id` (places the node with `insertionPosition` into `layout`), `updateCatalogNode(id, edit)`, `removeCatalogNode(id)`. `reset()` clears Catalog Nodes, layout and playback. **Ticket 07** inserts with `addCatalogNode(type, connection.insertAt)`, where the drop target's `ConnectionData.connection.insertAt` is the same value the "+" passes.
+- **Workflow graph:** `buildWorkflow(scenario, catalogNodes = [])`. `WorkflowNode = ProcessNode | CatalogWorkflowNode { kind: 'catalog', id, node, parentId? }` (parented to the Prüfplanung frame when both ends of its connection are inside it). A Scenario connection with a chain is drawn as segments `<scenario id>#<i>` (`order->submitDrawing#0`, `loop#1`, …); without a chain it keeps its id. Every `Connection` carries `insertAt`. `nodeSize(node)`, `catalogNodeSize` (160×44). Crossings walk through Catalog Nodes the timeline did not stop at (silent ones and ones added behind), so both segments light up; silent (script) nodes passed become `done`, nodes added behind stay `upcoming`.
+- **Views/test ids:** `src/catalog/NodeCatalogMenu.vue` (`catalog-menu`, `catalog-type[data-type]` with `catalog-type-icon/-name/-description`, `catalog-close`; emits `choose(type)`/`close`), opened in `WorkflowCanvas.vue` next to the clicked "+" (`connection-add[data-connection-id]` in `ConnectionView.vue`, via `EdgeLabelRenderer`). `src/workflow/CatalogNodeView.vue`: `workflow-node[data-kind="catalog"][data-type]`, `workflow-node-label`, `catalog-node-delete`. Catalog Nodes are `deletable` in Vue Flow (Backspace on a selected node goes through `@nodes-change` → `removeCatalogNode`). Ticket 06's side panel can open on Vue Flow's node selection of `data-kind="catalog"` nodes. S1 helpers in `test/support/story.ts`: `openCatalog`, `catalogMenuTypes`, `addCatalogNode(page, connectionId, type) → id`, `deleteCatalogNode`. S2: `e2e/node-catalog.spec.ts`.
+- **i18n keys:** `canvas.addNode`, `canvas.deleteNode`, `catalog.title`, `catalog.close`, `narration.simulated`.
+
+**Deviations and notes**
+
+- **"Runs twice on the loop edge":** the story takes the loop edge once (A fails, B passes), so a node on the loop edge runs once per playthrough, i.e. each time the loop is taken. The tests cover that, a node inside the loop (`submitDrawing->drawingCheck`) running in both rounds, and the loop edge crossed a second time after Back (stops again, one Timeline entry).
+- **Added behind:** the stop is in the sequence at once, so the step counter goes up by one (e.g. 6/17 → 7/18) and the indicator shows it among the done steps, but the Timeline and canvas treat it as not having happened until the presenter goes back to or before it. Jumping forward over a Catalog Node marks it skipped, like a script step.
+- Deleting the stop the presenter stands on leaves them on the step before it.
+- **Real-browser fixes found by S2:** the "+" sat under the connections' z-index (raised `.vue-flow__edge-labels` in `src/style.css`), and new nodes covered their neighbours (now placed in the gap if it fits, else beside it). A node dropped below a horizontal connection can still overlap an unrelated node nearby (e.g. `order->submitDrawing` near Nachforderungen); the presenter can drag it. Ticket 09 may refine placement.
+- `ProjectPanel`'s Drawing-tab auto-open now watches the current step's key, so recomputing the sequence on step 5 does not steal the presenter's tab.
+- Field defaults are generic (no story sentences); the wait narration reads "Frist abgewartet: 14 Tage" for grammar with free-text durations.
+- Several S1 tests were green on first run because the tracer-bullet slice built the sequence, crossings and added-behind rules together; each was mutation-checked (dropping the Catalog Node stops or the added-behind filter turns them red).
