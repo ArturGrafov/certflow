@@ -10,6 +10,7 @@ import {
   narration,
   next,
   openTab,
+  reset,
   settle,
   startDemo,
   timelineRows,
@@ -91,7 +92,7 @@ describe('Node Catalog', () => {
 
     await next(page)
 
-    expect(narration(page)).toBe('⏳ Waited for a deadline of 14 days')
+    expect(narration(page)).toBe('⏳ Waited for deadline: 14 days')
   })
 
   it('runs a Catalog Node on the loop edge each time the loop is taken, and one inside the loop in both rounds', async () => {
@@ -252,5 +253,50 @@ describe('Node Catalog', () => {
     expect(workflowNodes(page).map((n) => n.id)).not.toContain(mail)
     expect(workflowNodes(page)).toHaveLength(13)
     expect(workflowConnections(page).map((connection) => connection.id)).toContain('order->submitDrawing')
+  })
+
+  it('keeps Catalog Nodes through Back and jumps, and Reset removes them', async () => {
+    const { page } = mountApp()
+    await startDemo(page)
+    await settle()
+    const mail = await addCatalogNode(page, 'enquiry->preliminaryMeeting', 'sendMail')
+    await next(page, 4)
+
+    await back(page)
+    await jumpTo(page, 12)
+    await jumpTo(page, 1)
+    await settle()
+
+    expect(workflowNodes(page).map((node) => node.id)).toContain(mail)
+    await next(page)
+    expect(narration(page)).toContain('Mail an Nordhafen')
+
+    await reset(page)
+    await settle()
+
+    expect(workflowNodes(page)).toHaveLength(13)
+    expect(workflowConnections(page).map((connection) => connection.id)).toContain('enquiry->preliminaryMeeting')
+    expect(page.get('[data-testid="step-counter"]').text()).toContain('1 / 17')
+    await next(page)
+    expect(narration(page)).toContain('Vorgespräch')
+    await openTab(page, 'timeline')
+    expect(timelineRows(page)).toHaveLength(2)
+  })
+
+  it('after Reset, a Catalog Node added again runs as usual', async () => {
+    const { page } = mountApp()
+    await startDemo(page)
+    await settle()
+    await addCatalogNode(page, 'enquiry->preliminaryMeeting', 'sendMail')
+    await next(page, 6)
+    await reset(page)
+    await settle()
+
+    await addCatalogNode(page, 'enquiry->preliminaryMeeting', 'waitDeadline')
+    await next(page)
+
+    expect(narration(page)).toBe('⏳ Frist abgewartet: 14 Tage')
+    await openTab(page, 'timeline')
+    expect(timelineRows(page).map((row) => row.skipped)).toEqual([false, false])
   })
 })

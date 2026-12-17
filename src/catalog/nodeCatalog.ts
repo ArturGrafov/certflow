@@ -82,7 +82,7 @@ export const nodeCatalog: readonly CatalogNodeType[] = [
     name: { de: 'Frist abwarten', en: 'Wait for deadline' },
     description: { de: 'Wartet eine Frist ab oder erinnert daran.', en: 'Waits for a deadline or sends a reminder.' },
     fields: [{ id: 'duration', label: { de: 'Dauer', en: 'Duration' }, default: { de: '14 Tage', en: '14 days' } }],
-    narration: { de: '⏳ Frist von {duration} abgewartet', en: '⏳ Waited for a deadline of {duration}' },
+    narration: { de: '⏳ Frist abgewartet: {duration}', en: '⏳ Waited for deadline: {duration}' },
   },
   {
     id: 'humanApproval',
