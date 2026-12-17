@@ -1,4 +1,4 @@
-import type { Scenario, ScriptStep, Task } from '../scenario/types'
+import type { DrawingRevision, Finding, ProjectDocument, Scenario, ScriptStep, Task } from '../scenario/types'
 
 /** One stop of the playback sequence. Ticket 05 adds Catalog Node steps alongside script steps. */
 export interface ScriptPlaybackStep {
@@ -62,6 +62,18 @@ export type StepStatus = 'done' | 'current' | 'upcoming'
 
 export type TaskStatus = 'open' | 'done'
 
+/** Where a submitted revision's Drawing Check stands. */
+export type DrawingCheckStatus = 'notStarted' | 'running' | 'passed' | 'failed'
+
+export type FindingStatus = 'proposed' | 'confirmed'
+
+export interface DrawingState {
+  readonly revision: DrawingRevision
+  readonly check: DrawingCheckStatus
+  /** Findings the check has proposed so far; empty until it returns. */
+  readonly findings: readonly { readonly finding: Finding; readonly status: FindingStatus }[]
+}
+
 /** The project as it stands at the current position. Views read only this. */
 export interface ProjectState {
   readonly current: PlaybackStep
@@ -74,6 +86,12 @@ export interface ProjectState {
   readonly timeline: readonly { readonly playbackStep: PlaybackStep; readonly skipped: boolean }[]
   /** Every Task opened so far, in the order opened. */
   readonly tasks: readonly { readonly task: Task; readonly status: TaskStatus }[]
+  /** Every Drawing Revision submitted so far, in submission order. */
+  readonly drawings: readonly DrawingState[]
+  /** Documents produced so far, with the date of the step that produced each. */
+  readonly documents: readonly { readonly document: ProjectDocument; readonly date: string }[]
+  /** How often the project has gone round the subflow's loop edge. */
+  readonly loopCrossings: number
 }
 
 /** Folds the effects of every step up to and including the position. */
@@ -83,6 +101,15 @@ export function derive(scenario: Scenario, playback: Playback): ProjectState {
 
   const happened = playback.sequence.slice(0, playback.position + 1)
   const taskStatus = new Map<string, TaskStatus>()
+  const drawings = new Map<string, DrawingState>()
+  const documents: ProjectState['documents'][number][] = []
+  let loopCrossings = 0
+  const updateDrawing = (revisionId: string, change: (drawing: DrawingState) => DrawingState) => {
+    const drawing = drawings.get(revisionId)
+    if (!drawing) throw new Error(`Drawing Revision '${revisionId}' acted on before it was submitted`)
+    drawings.set(revisionId, change(drawing))
+  }
+
   for (const { step } of happened) {
     for (const effect of step.effects) {
       switch (effect.kind) {
@@ -92,6 +119,39 @@ export function derive(scenario: Scenario, playback: Playback): ProjectState {
         case 'closeTask':
           taskStatus.set(effect.taskId, 'done')
           break
+        case 'submitDrawing':
+          drawings.set(effect.revisionId, {
+            revision: findById(scenario.drawingRevisions, effect.revisionId, 'Drawing Revision'),
+            check: 'notStarted',
+            findings: [],
+          })
+          break
+        case 'startDrawingCheck':
+          updateDrawing(effect.revisionId, (drawing) => ({ ...drawing, check: 'running' }))
+          break
+        case 'finishDrawingCheck':
+          updateDrawing(effect.revisionId, (drawing) => ({
+            ...drawing,
+            check: drawing.revision.findings.length > 0 ? 'failed' : 'passed',
+            findings: drawing.revision.findings.map((finding) => ({ finding, status: 'proposed' })),
+          }))
+          break
+        case 'confirmFindings':
+          updateDrawing(effect.revisionId, (drawing) => ({
+            ...drawing,
+            findings: drawing.findings.map(({ finding }) => ({ finding, status: 'confirmed' })),
+          }))
+          break
+        case 'produceDocument':
+          documents.push({ document: findById(scenario.documents, effect.documentId, 'document'), date: step.date })
+          break
+        case 'takeLoopEdge':
+          loopCrossings++
+          break
+        default: {
+          const unhandled: never = effect
+          throw new Error(`Unhandled effect ${JSON.stringify(unhandled)}`)
+        }
       }
     }
   }
@@ -105,12 +165,15 @@ export function derive(scenario: Scenario, playback: Playback): ProjectState {
       status: index < playback.position ? 'done' : index === playback.position ? 'current' : 'upcoming',
     })),
     timeline: happened.map((playbackStep) => ({ playbackStep, skipped: !playback.visited.has(playbackStep.key) })),
-    tasks: [...taskStatus].map(([taskId, status]) => ({ task: findTask(scenario, taskId), status })),
+    tasks: [...taskStatus].map(([taskId, status]) => ({ task: findById(scenario.tasks, taskId, 'Task'), status })),
+    drawings: [...drawings.values()],
+    documents,
+    loopCrossings,
   }
 }
 
-function findTask(scenario: Scenario, taskId: string): Task {
-  const task = scenario.tasks.find((candidate) => candidate.id === taskId)
-  if (!task) throw new Error(`Scenario has no Task '${taskId}'`)
-  return task
+function findById<T extends { readonly id: string }>(items: readonly T[], id: string, what: string): T {
+  const item = items.find((candidate) => candidate.id === id)
+  if (!item) throw new Error(`Scenario has no ${what} '${id}'`)
+  return item
 }

@@ -90,6 +90,7 @@ export const nordhafen: Scenario = {
       effects: [
         { kind: 'closeTask', taskId: 'placeOrder' },
         { kind: 'openTask', taskId: 'submitDocumentation' },
+        { kind: 'produceDocument', documentId: 'orderConfirmation' },
       ],
     },
     {
@@ -106,6 +107,7 @@ export const nordhafen: Scenario = {
       effects: [
         { kind: 'closeTask', taskId: 'submitDocumentation' },
         { kind: 'openTask', taskId: 'reviewDocumentation' },
+        { kind: 'submitDrawing', revisionId: 'A' },
       ],
     },
     {
@@ -119,7 +121,9 @@ export const nordhafen: Scenario = {
         de: 'CertFlow startet die KI-gestützte Zeichnungsprüfung für Revision A (simuliert). Sie gleicht Sprinklerabstände, Strangleitungen und Gassenbreiten mit den Anforderungen des SSI-Flexi-Shuttle-Sprinklerschutzkonzepts ab.',
         en: 'CertFlow runs the AI-assisted Drawing Check on Drawing Revision A (simulated). It compares sprinkler spacing, branch lines and aisle widths with the requirements of the SSI Flexi Shuttle sprinkler protection concept.',
       },
-      effects: [],
+      effects: [
+        { kind: 'startDrawingCheck', revisionId: 'A' },
+      ],
     },
     {
       id: 'findingsProposed',
@@ -132,7 +136,9 @@ export const nordhafen: Scenario = {
         de: 'Die Zeichnungsprüfung schlägt drei Befunde vor: zu große Sprinklerabstände, keine doppelten Sprinkler an Stützen und Quergassen und nur zwei statt drei Strangleitungen im Doppelregal. Es sind Vorschläge; entscheiden wird ein Sachverständiger.',
         en: 'The Drawing Check proposes three Findings: sprinklers too far apart, no doubled sprinklers at uprights and cross aisles, and two branch lines instead of three in the double rack. They are proposals; an expert decides.',
       },
-      effects: [],
+      effects: [
+        { kind: 'finishDrawingCheck', revisionId: 'A' },
+      ],
     },
     {
       id: 'findingsConfirmed',
@@ -145,7 +151,9 @@ export const nordhafen: Scenario = {
         de: 'Der Sachverständige prüft die drei vorgeschlagenen Befunde an der Zeichnung und bestätigt alle drei. Erst jetzt zählen sie als Befunde des Verfahrens.',
         en: 'The expert reviews the three proposed Findings on the drawing and confirms all three. Only now do they count as Findings of the project.',
       },
-      effects: [],
+      effects: [
+        { kind: 'confirmFindings', revisionId: 'A' },
+      ],
     },
     {
       id: 'followUpsCreated',
@@ -176,9 +184,11 @@ export const nordhafen: Scenario = {
         en: 'Brandt & Partner Ingenieure rework the drawing, and the customer closes the three Follow-up Tasks with Drawing Revision B. The project goes round the loop back to submission.',
       },
       effects: [
+        { kind: 'takeLoopEdge' },
         { kind: 'closeTask', taskId: 'followUpSpacing' },
         { kind: 'closeTask', taskId: 'followUpDoubled' },
         { kind: 'closeTask', taskId: 'followUpBranchLines' },
+        { kind: 'submitDrawing', revisionId: 'B' },
       ],
     },
     {
@@ -192,7 +202,10 @@ export const nordhafen: Scenario = {
         de: 'CertFlow prüft Revision B erneut (simuliert). Sprinkler im Abstand von 1,50 m, doppelt an Stützen und Quergassen, drei Strangleitungen: keine Befunde, die Prüfung ist bestanden.',
         en: 'CertFlow checks Drawing Revision B again (simulated). Sprinklers 1.50 m apart, doubled at uprights and cross aisles, three branch lines: no Findings, the check passes.',
       },
-      effects: [],
+      effects: [
+        { kind: 'startDrawingCheck', revisionId: 'B' },
+        { kind: 'finishDrawingCheck', revisionId: 'B' },
+      ],
     },
     {
       id: 'documentationSignedOff',
@@ -223,6 +236,7 @@ export const nordhafen: Scenario = {
       effects: [
         { kind: 'closeTask', taskId: 'sendPlanAndOffer' },
         { kind: 'openTask', taskId: 'acceptOffer' },
+        { kind: 'produceDocument', documentId: 'planAndOffer' },
       ],
     },
     {
@@ -268,6 +282,7 @@ export const nordhafen: Scenario = {
       effects: [
         { kind: 'closeTask', taskId: 'writeTestReport' },
         { kind: 'openTask', taskId: 'assessTestReport' },
+        { kind: 'produceDocument', documentId: 'testReport' },
       ],
     },
     {
@@ -297,6 +312,7 @@ export const nordhafen: Scenario = {
       },
       effects: [
         { kind: 'closeTask', taskId: 'issueCertificate' },
+        { kind: 'produceDocument', documentId: 'certificate' },
       ],
     },
   ],
@@ -412,5 +428,39 @@ export const nordhafen: Scenario = {
       ],
     },
     { id: 'B', revision: 'B', drawingNumber: 'BPI-FS-2026-014', date: '2026-03-16', findings: [] },
+  ],
+
+  documents: [
+    {
+      id: 'orderConfirmation',
+      kind: 'orderConfirmation',
+      title: { de: 'Auftragsbestätigung', en: 'Order confirmation' },
+      issuedBy: 'certificationBody',
+      reference: 'ZV-2026-0412',
+    },
+    {
+      id: 'planAndOffer',
+      kind: 'planAndOffer',
+      title: { de: 'Zertifizierungsplan und Angebot', en: 'Certification plan and offer' },
+      issuedBy: 'certificationBody',
+      reference: 'ZV-2026-0412-ZP',
+    },
+    {
+      id: 'testReport',
+      kind: 'testReport',
+      title: { de: 'Prüfbericht', en: 'Test Report' },
+      issuedBy: 'expert',
+      reference: 'PB-2026-0412',
+      basis: sprinklerConcept.title,
+    },
+    {
+      id: 'certificate',
+      kind: 'certificate',
+      title: { de: 'Zertifikat', en: 'Certificate' },
+      issuedBy: 'certificationBody',
+      reference: 'Z-2026-0412',
+      basis: sprinklerConcept.title,
+      validityYears: 4,
+    },
   ],
 }

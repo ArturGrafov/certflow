@@ -86,6 +86,17 @@ export interface DrawingRevision {
 export type Effect =
   | { readonly kind: 'openTask'; readonly taskId: string }
   | { readonly kind: 'closeTask'; readonly taskId: string }
+  /** The customer submits a Drawing Revision. */
+  | { readonly kind: 'submitDrawing'; readonly revisionId: string }
+  /** The Drawing Check starts on a submitted revision. */
+  | { readonly kind: 'startDrawingCheck'; readonly revisionId: string }
+  /** The Drawing Check returns: it proposes the revision's Findings, or passes if it has none. */
+  | { readonly kind: 'finishDrawingCheck'; readonly revisionId: string }
+  /** The expert confirms every proposed Finding of the revision. */
+  | { readonly kind: 'confirmFindings'; readonly revisionId: string }
+  | { readonly kind: 'produceDocument'; readonly documentId: string }
+  /** The project goes round the subflow's loop edge. */
+  | { readonly kind: 'takeLoopEdge' }
 
 /** One of the script's steps, told by the narration panel. */
 export interface ScriptStep {
@@ -103,6 +114,20 @@ export interface ScriptStep {
   readonly effects: readonly Effect[]
 }
 
+/** A document the project produces, listed in the Documents tab. */
+export interface ProjectDocument {
+  readonly id: string
+  readonly kind: 'orderConfirmation' | 'planAndOffer' | 'testReport' | 'certificate'
+  readonly title: Localized
+  readonly issuedBy: ActorId
+  /** Illustrative reference number. */
+  readonly reference: string
+  /** The requirement basis it rests on, for the Test Report and the Certificate. */
+  readonly basis?: Localized
+  /** How long a Certificate stays valid. */
+  readonly validityYears?: number
+}
+
 export interface Scenario {
   readonly actors: Readonly<Record<ActorId, Actor>>
   /** In their fixed order. */
@@ -114,4 +139,5 @@ export interface Scenario {
   readonly tasks: readonly Task[]
   /** In submission order. */
   readonly drawingRevisions: readonly DrawingRevision[]
+  readonly documents: readonly ProjectDocument[]
 }
