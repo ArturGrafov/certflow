@@ -1,0 +1,72 @@
+import type { VueWrapper } from '@vue/test-utils'
+import { nextTick } from 'vue'
+
+type Page = VueWrapper
+
+/** Clicks Start demo on the landing overlay. */
+export async function startDemo(page: Page): Promise<void> {
+  await page.get('[data-testid="start-demo"]').trigger('click')
+}
+
+/** Clicks Next `times` times. */
+export async function next(page: Page, times = 1): Promise<void> {
+  for (let i = 0; i < times; i++) await page.get('[data-testid="next"]').trigger('click')
+}
+
+export async function back(page: Page): Promise<void> {
+  await page.get('[data-testid="back"]').trigger('click')
+}
+
+export async function reset(page: Page): Promise<void> {
+  await page.get('[data-testid="reset"]').trigger('click')
+}
+
+/** The narration panel's text for the current step. */
+export function narration(page: Page): string {
+  return page.get('[data-testid="narration-text"]').text()
+}
+
+/** The "step N of 17" counter, as N. */
+export function currentStep(page: Page): number {
+  return Number(page.get('[data-testid="step-counter"]').attributes('data-step'))
+}
+
+export async function settle(): Promise<void> {
+  await nextTick()
+}
+
+/** Clicks the step indicator's entry for step `n` (1-based). */
+export async function jumpTo(page: Page, n: number): Promise<void> {
+  await page.get(`[data-testid="step-indicator"] [data-step="${n}"]`).trigger('click')
+}
+
+/** Each step indicator entry's status, in order: done, current or upcoming. */
+export function stepStatuses(page: Page): string[] {
+  return page
+    .get('[data-testid="step-indicator"]')
+    .findAll('[data-step]')
+    .map((entry) => entry.attributes('data-status') ?? '')
+}
+
+/** Opens a project panel tab: tasks or timeline. */
+export async function openTab(page: Page, tab: 'tasks' | 'timeline'): Promise<void> {
+  await page.get(`[data-testid="tab-${tab}"]`).trigger('click')
+}
+
+/** The Tasks tab's rows, as their visible text. */
+export function taskRows(page: Page): string[] {
+  return page.findAll('[data-testid="task"]').map((row) => row.text())
+}
+
+export interface TimelineRow {
+  text: string
+  skipped: boolean
+}
+
+/** The Timeline tab's entries in order, with whether each is marked skipped. */
+export function timelineRows(page: Page): TimelineRow[] {
+  return page.findAll('[data-testid="timeline-entry"]').map((row) => ({
+    text: row.get('[data-testid="timeline-step"]').text(),
+    skipped: row.find('[data-testid="timeline-skipped"]').exists(),
+  }))
+}

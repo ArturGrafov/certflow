@@ -1,0 +1,39 @@
+<template>
+  <section class="flex min-h-0 flex-col gap-2 rounded-lg border border-slate-200 bg-white p-3" data-testid="project-panel">
+    <div class="flex items-center gap-4">
+      <h2 class="text-sm font-semibold text-slate-500">{{ t('area.project') }}</h2>
+      <div role="tablist" class="flex gap-1 text-sm">
+        <button
+          v-for="option in tabs"
+          :key="option"
+          type="button"
+          role="tab"
+          class="rounded-md px-3 py-1 font-medium"
+          :class="option === tab ? 'bg-slate-800 text-white' : 'text-slate-600 hover:bg-slate-100'"
+          :aria-selected="option === tab ? 'true' : 'false'"
+          :data-testid="`tab-${option}`"
+          @click="tab = option"
+        >
+          {{ t(`tab.${option}`) }}
+        </button>
+      </div>
+    </div>
+    <div class="min-h-0 flex-1 overflow-auto">
+      <TasksTab v-if="tab === 'tasks'" />
+      <TimelineTab v-else-if="tab === 'timeline'" />
+    </div>
+  </section>
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useI18n } from '../i18n/i18n'
+import TasksTab from './TasksTab.vue'
+import TimelineTab from './TimelineTab.vue'
+
+const tabs = ['tasks', 'timeline'] as const
+type Tab = (typeof tabs)[number]
+
+const { t } = useI18n()
+const tab = ref<Tab>('tasks')
+</script>

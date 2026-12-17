@@ -6,14 +6,41 @@ Spec: `.scratch/certflow-mvp/spec.md`
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] The Scenario module holds Phases, the Prüfplanung subflow nodes and loop edge, all 17 steps (Phase or subflow node, actor, illustrative date, DE/EN narration, effects), both Drawing Revisions with their Findings (rule, DE/EN statement, measured vs required, source, drawing coordinates), and documents. Dates span about four months; the drawing loop about three weeks.
-- [ ] A pure playback module derives the project state at any position by folding step effects; it exposes next / back / jumpTo / reset and the derived state. Views only read derived state.
-- [ ] Next advances one step and narration updates; Back from step 1 does nothing harmful; Reset returns to step 1 (S1 tests).
-- [ ] Step indicator shows done / current / upcoming; clicking a step jumps there with the same Tasks and Timeline as clicking Next repeatedly, except skipped steps are marked skipped in the Timeline (S1 tests).
-- [ ] Tasks tab shows Tasks with owner (customer, expert, certification body), Phase and status, changing as steps progress, including the three Follow-up Tasks opening at step 8 and closing at step 9 (S1 test).
-- [ ] Timeline tab lists happened steps with actor and date (S1 test).
-- [ ] Next on step 17 is handled (a no-op or placeholder until ticket 08) and tested.
-- [ ] All narration and Scenario text present in DE and EN; switching language mid-story keeps the position.
-- [ ] `## Comments` names the Scenario's and playback's shapes for tickets 03–08.
+- [x] The Scenario module holds Phases, the Prüfplanung subflow nodes and loop edge, all 17 steps (Phase or subflow node, actor, illustrative date, DE/EN narration, effects), both Drawing Revisions with their Findings (rule, DE/EN statement, measured vs required, source, drawing coordinates), and documents. Dates span about four months; the drawing loop about three weeks.
+- [x] A pure playback module derives the project state at any position by folding step effects; it exposes next / back / jumpTo / reset and the derived state. Views only read derived state.
+- [x] Next advances one step and narration updates; Back from step 1 does nothing harmful; Reset returns to step 1 (S1 tests).
+- [x] Step indicator shows done / current / upcoming; clicking a step jumps there with the same Tasks and Timeline as clicking Next repeatedly, except skipped steps are marked skipped in the Timeline (S1 tests).
+- [x] Tasks tab shows Tasks with owner (customer, expert, certification body), Phase and status, changing as steps progress, including the three Follow-up Tasks opening at step 8 and closing at step 9 (S1 test).
+- [x] Timeline tab lists happened steps with actor and date (S1 test).
+- [x] Next on step 17 is handled (a no-op or placeholder until ticket 08) and tested.
+- [x] All narration and Scenario text present in DE and EN; switching language mid-story keeps the position.
+- [x] `## Comments` names the Scenario's and playback's shapes for tickets 03–08.
+
+## Comments
+
+**Shared shapes later tickets extend**
+
+- **Scenario types:** `src/scenario/types.ts`. `Scenario` = `actors` (`Record<ActorId, Actor>`; `ActorId` = `customer | planner | expert | certificationBody | certflow`, `Actor` = DE/EN `role` + optional fictional `organisation`), `phases` (ordered `{ id, name }`), `subflow` (`phaseId: 'testPlanning'`, ordered `nodes` `submitDrawing → drawingCheck → expertReview → followUp`, `loopEdge { id: 'loop', from: 'followUp', to: 'submitDrawing' }`), `steps` (17 `ScriptStep`s), `tasks`, `drawingRevisions`, `documents`. Every text is a `Localized` (`{ de, en }`). No layout positions yet: ticket 03 adds them to `Phase`/`SubflowNode`.
+- **ScriptStep:** `{ id, phaseId, subflowNodeId?, actor, date (ISO YYYY-MM-DD), title, narration, effects }`. The node a step stands on is `subflowNodeId ?? phaseId`; a step crosses the connection from the previous step's node to its own (step 9 crosses the loop edge `followUp → submitDrawing`; step 12 leaves the subflow from `expertReview`). Ticket 05 can derive connection crossings from that.
+- **Effect** (union, folded in order): `openTask`/`closeTask {taskId}`, `submitDrawing`/`startDrawingCheck`/`finishDrawingCheck`/`confirmFindings {revisionId}`, `produceDocument {documentId}`, `takeLoopEdge`. `finishDrawingCheck` proposes the revision's Findings (check `failed`), or passes it if it has none. Where they sit: A submitted at 4, check started at 5, finished (3 Findings proposed) at 6, confirmed at 7, Follow-up Tasks opened at 8; step 9 takes the loop edge, closes the Follow-ups and submits B; step 10 starts and finishes B's check (passes). Documents at 3 (order confirmation), 12 (plan and offer), 15 (Test Report), 17 (Certificate).
+- **Task:** `{ id, title, owner: TaskOwner ('customer' | 'expert' | 'certificationBody'), phaseId, findingId? }`. A Follow-up Task is a Task with `findingId`.
+- **DrawingRevision / Finding:** `DrawingRevision { id: 'A' | 'B', revision, drawingNumber, date, findings }`; `Finding { id, number, ruleId, statement, measured, required (all Localized but number/ids), source: Citation { title, url }, at: { x, y } }`. Findings cite `sources.sprinklerConcept`. **`at` is a placeholder** in a 420×297 sheet (A3 landscape, mm): ticket 04 owns the SVG and should move `at` to match its drawing (and may add a sheet size / design parameters to `DrawingRevision`).
+- **ProjectDocument:** `{ id, kind ('orderConfirmation' | 'planAndOffer' | 'testReport' | 'certificate'), title, issuedBy, reference, basis?, validityYears? }` (Certificate: `validityYears: 4`, `basis` = the concept citation). Ticket 08 adds preview content.
+- **Scenario data:** `src/scenario/nordhafen.ts` exports `nordhafen`. Dates run 02.02.2026 → 02.06.2026; the drawing loop 02.03 → 23.03.2026.
+- **Playback (pure):** `src/playback/playback.ts`. `PlaybackStep` is a union, currently only `ScriptPlaybackStep { kind: 'script', key: 'script:<stepId>', step }`; ticket 05 adds a Catalog Node variant (its own stable `key`) and extends `buildSequence(scenario)` to take the Catalog Nodes. `Playback { sequence, position, visited: ReadonlySet<key> }`. Operations: `start(sequence)`, `next`, `back`, `jumpTo(p, position)`, `reset`; all no-ops past either end. `derive(scenario, playback): ProjectState` folds only `kind === 'script'` steps, so a Catalog Node variant needs no fold change. When ticket 05 recomputes the sequence it must remap `position` by the current step's `key` (keys survive recomputation).
+- **ProjectState:** `current`, `stepNumber` (1-based), `stepCount`, `steps[] { playbackStep, status: 'done' | 'current' | 'upcoming' }` (step indicator; ticket 03 can derive node status from `current.step` and Phase order), `timeline[] { playbackStep, skipped }`, `tasks[] { task, status: 'open' | 'done' }` (in order opened), `drawings[] { revision, check: 'notStarted' | 'running' | 'passed' | 'failed', findings[] { finding, status: 'proposed' | 'confirmed' } }` (submitted only), `documents[] { document, date }`, `loopCrossings`.
+- **Vue wiring:** `src/playback/usePlayback.ts`: `providePlayback(scenario = nordhafen)` (called once in `App.vue`), `usePlayback()` → `{ scenario, state (ComputedRef<ProjectState>), next, back, jumpTo(position0), reset }`. Playback state lives at App level, so switching language keeps the position.
+- **i18n additions:** `useI18n()` now also returns `text(localized)` (picks the current language) and `date(iso)` (`02.02.2026` / `2 Feb 2026`, no `Date`). `src/layout/scenarioText.ts`: `useScenarioText()` → `actor(id)` ("Kunde (Nordhafen Intralogistik GmbH)"), `phase(id)`, `finding(id)` ("Befund 1: …").
+- **Views:** `src/layout/NarrationPanel.vue` (title, actor · date, narration, Back / Next / Reset, `StepIndicator.vue`), `src/layout/ProjectPanel.vue` (tab list `tabs = ['tasks', 'timeline']`; tickets 04 and 08 append `drawing` and `documents` there plus `tab.*` dictionary keys), `TasksTab.vue`, `TimelineTab.vue`.
+- **S1 helpers:** `test/support/story.ts`: `startDemo`, `next(page, times)`, `back`, `reset`, `jumpTo(page, n1Based)`, `narration`, `currentStep`, `stepStatuses`, `openTab(page, 'tasks' | 'timeline')` (widen the union for new tabs), `taskRows`, `timelineRows` (`{ text, skipped }`). Test ids: `step-counter` (`data-step`), `narration-text`, `step-meta`, `next`, `back`, `reset`, `step-indicator` (entries `[data-step=n][data-status]`, `aria-current="step"`), `tab-<name>`, `task`, `timeline-entry`, `timeline-step`, `timeline-skipped`.
+
+**Deviations and notes**
+
+- **Skipped** means "never stood on since the last Reset": after jumping 1 → 10, steps 2–9 are skipped; Back to 9 un-skips 9 only. Reset clears all skips.
+- **Next on step 17** is a no-op (tested); ticket 08 replaces it with the closing screen. The Next button stays enabled on 17 for that reason; Back is disabled on step 1 (and `back` is a no-op there anyway).
+- The drawing, Finding, document and loop-edge effects are folded into `ProjectState` but have no view yet, so no S1 test asserts them directly; every S1 test that reaches step 17 runs the whole fold (which throws on an unknown id or a check on an unsubmitted revision). Tickets 03, 04 and 08 test them through their views.
+- Drawing Check timing (ticket 04): at step 5 the derived check is `running`; Findings appear (`proposed`) at step 6. At step 10 B's check starts and finishes in the same step, so ticket 04's loading animation there must come from the Drawing Check port's delay, not from derived state.
+- "Follow-up Task" is shown in German as *Nachforderung* (matching the landing overlay); Finding as *Befund*.
+- The language guard and the step-17 test were green on first run: they guard behaviour built in earlier slices.
