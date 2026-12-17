@@ -16,7 +16,12 @@ export interface PlaybackApi {
   readonly state: ComputedRef<playback.ProjectState>
   /** Where the presenter has put the Workflow's nodes; survives Back and jumps. */
   readonly layout: Readonly<Ref<Layout>>
+  /** Whether the presenter has gone past the last step, onto the closing screen. */
+  readonly ended: Readonly<Ref<boolean>>
+  /** One step on; on the last step it opens the closing screen. */
   next(): void
+  /** Leaves the closing screen, back on the last step as it was. */
+  returnFromEnd(): void
   back(): void
   /** Jumps to the 0-based position in the playback sequence. */
   jumpTo(position: number): void
@@ -45,6 +50,7 @@ export function providePlayback(scenario: Scenario = nordhafen): PlaybackApi {
   const current = shallowRef(playback.start(playback.buildSequence(scenario)))
   const layout = shallowRef(initialLayout(scenario))
   const catalogNodes = shallowRef<readonly CatalogNode[]>([])
+  const ended = shallowRef(false)
   let added = 0
   const setCatalogNodes = (nodes: readonly CatalogNode[]) => {
     catalogNodes.value = nodes
@@ -53,11 +59,17 @@ export function providePlayback(scenario: Scenario = nordhafen): PlaybackApi {
   const api: PlaybackApi = {
     scenario,
     state: computed(() => playback.derive(scenario, current.value)),
-    next: () => (current.value = playback.next(current.value)),
+    ended,
+    next() {
+      if (current.value.position === current.value.sequence.length - 1) ended.value = true
+      else current.value = playback.next(current.value)
+    },
+    returnFromEnd: () => (ended.value = false),
     back: () => (current.value = playback.back(current.value)),
     jumpTo: (position) => (current.value = playback.jumpTo(current.value, position)),
     layout,
     reset() {
+      ended.value = false
       catalogNodes.value = []
       current.value = playback.start(playback.buildSequence(scenario))
       layout.value = initialLayout(scenario)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { mountApp } from './support/mountApp'
-import { back, currentStep, jumpTo, narration, next, openTab, reset, startDemo, timelineRows } from './support/story'
+import { back, currentStep, jumpTo, narration, next, reset, startDemo } from './support/story'
 
 describe('playback', () => {
   it('opens on step 1 after Start demo, and each Next advances exactly one step', async () => {
@@ -52,24 +52,6 @@ describe('playback', () => {
 
     expect(currentStep(page)).toBe(1)
     expect(narration(page)).toContain('fragt die Zertifizierung')
-  })
-
-  it('Next on step 17 stays on step 17 until the closing screen exists, and Back still works', async () => {
-    const { page } = mountApp()
-    await startDemo(page)
-    await next(page, 16)
-    expect(currentStep(page)).toBe(17)
-    await openTab(page, 'timeline')
-    const certificate = narration(page)
-
-    await next(page)
-
-    expect(currentStep(page)).toBe(17)
-    expect(narration(page)).toBe(certificate)
-    expect(narration(page)).toContain('vier Jahre')
-    expect(timelineRows(page)).toHaveLength(17)
-    await back(page)
-    expect(currentStep(page)).toBe(16)
   })
 
   it('tells every step in German and in English', async () => {

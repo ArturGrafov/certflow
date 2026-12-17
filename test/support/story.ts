@@ -49,7 +49,7 @@ export function stepStatuses(page: Page): string[] {
 }
 
 /** Opens a project panel tab. */
-export async function openTab(page: Page, tab: 'tasks' | 'timeline' | 'drawing'): Promise<void> {
+export async function openTab(page: Page, tab: 'tasks' | 'timeline' | 'drawing' | 'documents'): Promise<void> {
   await page.get(`[data-testid="tab-${tab}"]`).trigger('click')
 }
 
@@ -120,6 +120,43 @@ export async function addCatalogNode(page: Page, connectionId: string, type: str
 export async function deleteCatalogNode(page: Page, id: string): Promise<void> {
   await page.get(`[data-testid="workflow-node"][data-node-id="${id}"] [data-testid="catalog-node-delete"]`).trigger('click')
   await settle()
+}
+
+/** The Documents tab's entries in order, as their visible text. */
+export function documentRows(page: Page): string[] {
+  return page.findAll('[data-testid="document"]').map((row) => row.text())
+}
+
+/** Opens a document's preview from the Documents tab. */
+export async function openDocument(page: Page, documentId: string): Promise<void> {
+  await page.get(`[data-testid="document-open"][data-document="${documentId}"]`).trigger('click')
+}
+
+/** The open document preview's visible text. */
+export function documentPreview(page: Page): string {
+  return page.get('[data-testid="document-preview"]').text()
+}
+
+export async function closeDocument(page: Page): Promise<void> {
+  await page.get('[data-testid="document-close"]').trigger('click')
+}
+
+/** The closing screen's figures by name, as their shown value. */
+export function closingFigures(page: Page): Record<string, string> {
+  return Object.fromEntries(
+    page.findAll('[data-testid="figure"]').map((figure) => [
+      figure.attributes('data-figure') ?? '',
+      figure.get('[data-testid="figure-value"]').text(),
+    ]),
+  )
+}
+
+/** The closing screen's audit trail in order, with whether each entry is marked skipped. */
+export function auditTrail(page: Page): TimelineRow[] {
+  return page.findAll('[data-testid="audit-entry"]').map((row) => ({
+    text: row.text(),
+    skipped: row.find('[data-testid="audit-skipped"]').exists(),
+  }))
 }
 
 /** Clicks a Workflow node, selecting it. */

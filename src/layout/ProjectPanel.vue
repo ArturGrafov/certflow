@@ -27,6 +27,7 @@
         v-model:highlighted="highlightedFinding"
         :run="run"
       />
+      <DocumentsTab v-else-if="tab === 'documents'" />
     </div>
   </section>
 </template>
@@ -37,10 +38,11 @@ import DrawingTab from '../drawing/DrawingTab.vue'
 import { checkedRevision, useDrawingCheckRun } from '../drawing/drawingCheckRun'
 import { useI18n } from '../i18n/i18n'
 import { usePlayback } from '../playback/usePlayback'
+import DocumentsTab from './DocumentsTab.vue'
 import TasksTab from './TasksTab.vue'
 import TimelineTab from './TimelineTab.vue'
 
-const tabs = ['tasks', 'timeline', 'drawing'] as const
+const tabs = ['tasks', 'timeline', 'drawing', 'documents'] as const
 type Tab = (typeof tabs)[number]
 
 const { t } = useI18n()
