@@ -1,7 +1,7 @@
 <template>
   <div
-    class="h-full w-full rounded-md border px-3 py-2 text-sm transition-colors"
-    :class="[data.node.frame ? frameStyles[data.status] : styles[data.status]]"
+    class="flex h-full w-full rounded-md border px-3 py-2 text-sm transition-colors"
+    :class="data.node.frame ? ['items-start', frameStyles[data.status]] : ['items-center', styles[data.status]]"
     data-testid="workflow-node"
     :data-node-id="id"
     :data-status="data.status"

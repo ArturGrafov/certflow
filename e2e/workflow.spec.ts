@@ -37,3 +37,26 @@ test('dragging a Process Node moves it, Back keeps it there and Reset restores t
   await page.getByTestId('reset').click()
   await expect.poll(() => centre(order)).toEqual(start)
 })
+
+test('the presenter can zoom, pan and fit the Workflow back to the screen', async ({ page }) => {
+  await page.goto('./?lang=en')
+  await page.getByTestId('start-demo').click()
+  const order = page.locator('[data-testid="workflow-node"][data-node-id="order"]')
+  await expect(order).toBeVisible()
+  const fitted = (await order.boundingBox())!
+
+  await page.getByRole('button', { name: 'Zoom in' }).click()
+  await expect.poll(async () => (await order.boundingBox())!.width).toBeGreaterThan(fitted.width * 1.1)
+
+  // Pan by dragging an empty corner of the canvas.
+  const before = await centre(order)
+  const canvas = (await page.getByTestId('canvas-area').boundingBox())!
+  await page.mouse.move(canvas.x + 40, canvas.y + 60)
+  await page.mouse.down()
+  await page.mouse.move(canvas.x + 140, canvas.y + 60, { steps: 5 })
+  await page.mouse.up()
+  expect((await centre(order)).x).toBeGreaterThan(before.x + 50)
+
+  await page.getByRole('button', { name: 'Fit to screen' }).click()
+  await expect.poll(async () => Math.round((await order.boundingBox())!.width)).toBe(Math.round(fitted.width))
+})

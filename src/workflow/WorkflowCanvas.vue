@@ -6,14 +6,18 @@
     <template #edge-connection="edge">
       <ConnectionView v-bind="edge" />
     </template>
+    <Background :gap="20" pattern-color="#cbd5e1" />
+    <CanvasControls />
   </VueFlow>
 </template>
 
 <script setup lang="ts">
+import { Background } from '@vue-flow/background'
 import { MarkerType, VueFlow, type Edge, type Node, type NodeDragEvent } from '@vue-flow/core'
 import '@vue-flow/core/dist/style.css'
 import { computed } from 'vue'
 import { usePlayback } from '../playback/usePlayback'
+import CanvasControls from './CanvasControls.vue'
 import ConnectionView from './ConnectionView.vue'
 import ProcessNodeView from './ProcessNodeView.vue'
 import {
