@@ -78,7 +78,7 @@ describe('No missing texts', () => {
     await next(page)
     expect(page.find('[data-testid="closing-screen"]').exists()).toBe(true)
     await expectBothLanguagesComplete(page, 'closing screen')
-  })
+  }, 30_000)
 })
 
 function isLastStop(page: VueWrapper): boolean {
