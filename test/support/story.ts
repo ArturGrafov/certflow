@@ -49,7 +49,7 @@ export function stepStatuses(page: Page): string[] {
 }
 
 /** Opens a project panel tab. */
-export async function openTab(page: Page, tab: 'tasks' | 'timeline' | 'drawing'): Promise<void> {
+export async function openTab(page: Page, tab: 'tasks' | 'timeline' | 'drawing' | 'documents'): Promise<void> {
   await page.get(`[data-testid="tab-${tab}"]`).trigger('click')
 }
 
@@ -120,4 +120,9 @@ export async function addCatalogNode(page: Page, connectionId: string, type: str
 export async function deleteCatalogNode(page: Page, id: string): Promise<void> {
   await page.get(`[data-testid="workflow-node"][data-node-id="${id}"] [data-testid="catalog-node-delete"]`).trigger('click')
   await settle()
+}
+
+/** The Documents tab's entries in order, as their visible text. */
+export function documentRows(page: Page): string[] {
+  return page.findAll('[data-testid="document"]').map((row) => row.text())
 }
