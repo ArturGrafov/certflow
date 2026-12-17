@@ -43,6 +43,9 @@ describe('Drawing tab', () => {
     expect(titleBlock).toContain('BPI-FS-2026-014')
     expect(titleBlock).toContain('Brandt & Partner Ingenieure')
     expect(titleBlock).toContain('26.02.2026')
+    expect(titleBlock).toContain('1:50')
+    expect(titleBlock).toContain('A3')
+    expect(page.get('[data-testid="drawing-sheet"]').text()).toContain('Ansicht Längsseite, M 1:50')
     expect(page.get('[data-testid="drawing-revision"]').text()).toBe('A')
   })
 
