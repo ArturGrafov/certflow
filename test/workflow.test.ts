@@ -153,4 +153,22 @@ describe('Workflow canvas', () => {
     await jumpTo(page, 8)
     expect(await loopTaken()).toBe(false)
   })
+
+  it('offers no way to delete a Process Node, not even by keyboard', async () => {
+    const { page } = mountApp()
+    await startDemo(page)
+    await settle()
+    const node = page.get('[data-testid="workflow-node"][data-node-id="order"]')
+    expect(node.find('button').exists()).toBe(false)
+
+    await node.trigger('click')
+    for (const key of ['Backspace', 'Delete']) {
+      // As a real keyboard sends it: Vue Flow matches on `code`.
+      await node.trigger('keydown', { key, code: key })
+      await node.trigger('keyup', { key, code: key })
+    }
+
+    expect(workflowNodes(page)).toHaveLength(13)
+    expect(workflowNodes(page).map((n) => n.id)).toContain('order')
+  })
 })

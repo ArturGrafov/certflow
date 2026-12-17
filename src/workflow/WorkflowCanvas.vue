@@ -42,6 +42,8 @@ const nodes = computed<Node<ProcessNodeData>[]>(() =>
       type: node.kind,
       position: { ...layout[node.id]! },
       parentNode: node.parentId,
+      // A Process Node can be moved but never removed: the Certification Project depends on it.
+      deletable: false,
       data: { node, status: statuses.value[node.id]! },
       style: { width: `${size.width}px`, height: `${size.height}px` },
     }
@@ -61,6 +63,7 @@ const edges = computed<Edge<ConnectionData>[]>(() =>
       markerEnd: MarkerType.ArrowClosed,
       // Above the frame of the subflow's Phase, which would otherwise cover the connections inside it.
       zIndex: 1,
+      deletable: false,
       data: { connection, taken: taken.value.has(connection.id) },
     }
   }),
