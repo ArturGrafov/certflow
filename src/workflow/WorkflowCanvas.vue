@@ -21,7 +21,7 @@
       @close="pending = null"
     />
     <!-- The catalog drawer sits on the left of the canvas; the right is kept for the Catalog Node side panel. -->
-    <div class="pointer-events-none absolute inset-y-2 left-2 z-10 flex flex-col items-start gap-2">
+    <div class="pointer-events-none absolute top-2 bottom-14 left-2 z-10 flex flex-col items-start gap-2">
       <button
         type="button"
         class="pointer-events-auto rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-100"

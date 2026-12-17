@@ -9,7 +9,7 @@
       <li
         v-for="type in nodeCatalog"
         :key="type.id"
-        class="flex cursor-grab items-start gap-2 rounded-md px-2 py-1.5 hover:bg-slate-100 active:cursor-grabbing"
+        class="flex cursor-grab items-start gap-2 rounded-md px-2 py-1 hover:bg-slate-100 active:cursor-grabbing"
         draggable="true"
         data-testid="drawer-type"
         :data-type="type.id"
