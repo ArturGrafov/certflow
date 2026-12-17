@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { mountApp } from './support/mountApp'
-import { back, next, openTab, startDemo, taskRows } from './support/story'
+import { back, jumpTo, next, openTab, startDemo, taskRows } from './support/story'
+
+type Page = Parameters<typeof taskRows>[0]
+
+const highlightedMarkers = (page: Page) =>
+  page
+    .findAll('[data-testid="finding-marker"]')
+    .filter((marker) => marker.attributes('data-highlighted') === 'true')
+    .map((marker) => marker.text())
 
 const followUps = (page: Parameters<typeof taskRows>[0]) => taskRows(page).filter((row) => row.includes('Befund'))
 
@@ -37,5 +45,18 @@ describe('Follow-up Tasks', () => {
     await back(page)
 
     expect(followUps(page).map((row) => row.includes('offen'))).toEqual([true, true, true])
+  })
+
+  it.each([8, 11])('at step %i, selecting a Follow-up Task\'s Finding opens Revision A with its marker highlighted', async (step) => {
+    const { page } = mountApp()
+    await startDemo(page)
+    await jumpTo(page, step)
+    await openTab(page, 'tasks')
+
+    await page.findAll('[data-testid="task-finding"]')[1]?.trigger('click')
+
+    expect(page.get('[data-testid="tab-drawing"]').attributes('aria-selected')).toBe('true')
+    expect(page.get('[data-testid="drawing-revision"]').text()).toBe('A')
+    expect(highlightedMarkers(page)).toEqual(['2'])
   })
 })

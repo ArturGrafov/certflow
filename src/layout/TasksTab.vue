@@ -12,7 +12,15 @@
       <tr v-for="{ task, status } in state.tasks" :key="task.id" class="border-t border-slate-100" data-testid="task">
         <td class="py-1 pr-3">
           {{ text(task.title) }}
-          <span v-if="task.findingId" class="block text-xs text-red-700">{{ finding(task.findingId) }}</span>
+          <button
+            v-if="task.findingId"
+            type="button"
+            class="block text-left text-xs text-red-700 underline decoration-dotted hover:text-red-900"
+            data-testid="task-finding"
+            @click="emit('selectFinding', task.findingId)"
+          >
+            {{ finding(task.findingId) }}
+          </button>
         </td>
         <td class="py-1 pr-3 text-slate-600">{{ actor(task.owner) }}</td>
         <td class="py-1 pr-3 text-slate-600">{{ phase(task.phaseId) }}</td>
@@ -30,6 +38,8 @@
 import { useI18n } from '../i18n/i18n'
 import { usePlayback } from '../playback/usePlayback'
 import { useScenarioText } from './scenarioText'
+
+const emit = defineEmits<{ selectFinding: [findingId: string] }>()
 
 const { t, text } = useI18n()
 const { state } = usePlayback()

@@ -3,7 +3,7 @@
     <p v-if="!shown" class="text-slate-500" data-testid="drawing-empty">{{ t('drawing.empty') }}</p>
     <template v-else>
       <div class="relative min-w-0 flex-1 overflow-auto bg-slate-200 p-3">
-        <DrawingSheet :revision="shown.revision" :findings="checking ? [] : (result?.findings ?? [])" />
+        <DrawingSheet :revision="shown.revision" :findings="checking ? [] : (result?.findings ?? [])" :highlighted="highlighted" />
         <div
           v-if="checking"
           class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-white/70 backdrop-blur-[1px]"
@@ -19,8 +19,10 @@
           <li
             v-for="{ finding, status } in result?.findings ?? []"
             :key="finding.id"
-            class="rounded-md border border-slate-200 p-2"
+            class="cursor-pointer rounded-md border p-2"
+            :class="finding.id === highlighted ? 'border-slate-800 ring-1 ring-slate-800' : 'border-slate-200'"
             data-testid="finding"
+            @click="highlighted = finding.id === highlighted ? null : finding.id"
           >
             <div class="flex items-start gap-2">
               <span class="flex size-5 shrink-0 items-center justify-center rounded-full bg-red-600 text-xs font-bold text-white">
@@ -39,10 +41,13 @@
               target="_blank"
               rel="noopener noreferrer"
               class="mt-1 block text-xs text-teal-700 underline hover:text-teal-900"
+              @click.stop
             >{{ text(finding.source.title) }}</a>
-            <span class="mt-1 inline-block rounded px-1.5 py-0.5 text-xs"
+            <span
+              class="mt-1 inline-block rounded px-1.5 py-0.5 text-xs"
               :class="status === 'confirmed' ? 'bg-slate-800 text-white' : 'border border-dashed border-slate-400 text-slate-600'"
-              data-testid="finding-status">
+              data-testid="finding-status"
+            >
               {{ t(`finding.${status}`) }}
             </span>
           </li>
@@ -61,11 +66,17 @@ import type { DrawingCheckRun } from './drawingCheckRun'
 import DrawingSheet from './DrawingSheet.vue'
 
 const props = defineProps<{ run: DrawingCheckRun }>()
+/** The revision shown; null shows the latest submitted. */
+const revisionId = defineModel<string | null>('revisionId', { default: null })
+/** The Finding whose marker and list entry stand out. */
+const highlighted = defineModel<string | null>('highlighted', { default: null })
 
 const { t, text } = useI18n()
 const { state } = usePlayback()
 
-const shown = computed(() => state.value.drawings.at(-1))
+const shown = computed(
+  () => state.value.drawings.find((drawing) => drawing.revision.id === revisionId.value) ?? state.value.drawings.at(-1),
+)
 const checking = computed(() => shown.value !== undefined && props.run.running.value === shown.value.revision.id)
 
 /**
