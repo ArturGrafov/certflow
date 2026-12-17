@@ -5,9 +5,12 @@
     :data-source="data.connection.source"
     :data-target="data.connection.target"
     :data-taken="data.taken"
+    :data-drop-target="data.dropTarget === true"
     @dragover="onDragOver"
+    @dragleave="hovered = false"
     @drop="onDrop"
   >
+    <path v-if="data.dropTarget" :d="path[0]" fill="none" :stroke="hovered ? '#5eead4' : '#ccfbf1'" :stroke-width="hovered ? 14 : 10" stroke-linecap="round" />
     <BaseEdge :id="id" :path="path[0]" :marker-end="markerEnd" :style="style" />
   </g>
   <EdgeLabelRenderer>
@@ -21,6 +24,7 @@
       :title="t('canvas.addNode')"
       @click="emit('add', data.connection.insertAt, $event)"
       @dragover="onDragOver"
+      @dragleave="hovered = false"
       @drop="onDrop"
     >
       +
@@ -30,7 +34,7 @@
 
 <script setup lang="ts">
 import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath, type Position } from '@vue-flow/core'
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { InsertAt } from '../catalog/catalogNodes'
 import { useI18n } from '../i18n/i18n'
 import type { ConnectionData } from './workflow'
@@ -50,9 +54,16 @@ const props = defineProps<{
 const emit = defineEmits<{ add: [at: InsertAt, event: MouseEvent]; drop: [at: InsertAt] }>()
 
 // A Catalog Node type dragged from the catalog drawer can be dropped on the connection or its "+".
+const hovered = ref(false)
+watch(
+  () => props.data.dropTarget,
+  () => (hovered.value = false),
+)
+
 function onDragOver(event: DragEvent) {
   if (!props.data.dropTarget) return
   event.preventDefault()
+  hovered.value = true
   if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy'
 }
 

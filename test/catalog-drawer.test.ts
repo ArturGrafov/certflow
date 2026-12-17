@@ -6,8 +6,10 @@ import {
   connectionSelector,
   dropFromDrawer,
   openCatalog,
+  openDrawer,
   settle,
   startDemo,
+  startDrawerDrag,
   workflowConnections,
   workflowNodes,
 } from './support/story'
@@ -50,5 +52,23 @@ describe('Catalog drawer', () => {
     expect(workflowNodes(page)).toEqual(expected.nodes)
     expect(workflowConnections(page)).toEqual(expected.connections)
     expect(workflowConnections(page).map((connection) => connection.between)).toContain('catalog-1→catalog-2')
+  })
+
+  it('highlights every connection as a drop target only while a type is dragged', async () => {
+    const { page } = mountApp()
+    await startDemo(page)
+    await openDrawer(page)
+    const highlighted = () => page.findAll('[data-testid="workflow-connection"][data-drop-target="true"]').length
+    expect(highlighted()).toBe(0)
+
+    await startDrawerDrag(page, 'sendMail')
+    await settle()
+    expect(highlighted()).toBe(workflowConnections(page).length)
+
+    // Let go over nothing: the drag ends and nothing stays highlighted or gets inserted.
+    await page.get('[data-testid="drawer-type"][data-type="sendMail"]').trigger('dragend')
+    await settle()
+    expect(highlighted()).toBe(0)
+    expect(workflowNodes(page).some((node) => node.id.startsWith('catalog-'))).toBe(false)
   })
 })
