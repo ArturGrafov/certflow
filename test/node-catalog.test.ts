@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { mountApp } from './support/mountApp'
-import { addCatalogNode, catalogMenuTypes, settle, startDemo, workflowConnections, workflowNodes } from './support/story'
+import {
+  addCatalogNode,
+  catalogMenuTypes,
+  narration,
+  next,
+  openTab,
+  settle,
+  startDemo,
+  timelineRows,
+  workflowConnections,
+  workflowNodes,
+} from './support/story'
 
 describe('Node Catalog', () => {
   it('offers every Catalog Node type with an icon and a one-line description from the "+" on a connection', async () => {
@@ -41,5 +52,41 @@ describe('Node Catalog', () => {
     expect(between).toContain(`order→${added!.id}`)
     expect(between).toContain(`${added!.id}→submitDrawing`)
     expect(page.find('[data-testid="catalog-menu"]').exists()).toBe(false)
+  })
+
+  it('stops at the Catalog Node when the project crosses its connection, narrating its defaults and logging it in the Timeline', async () => {
+    const { page } = mountApp()
+    await startDemo(page)
+    await settle()
+    const mail = await addCatalogNode(page, 'order->submitDrawing', 'sendMail')
+
+    await next(page, 3)
+
+    expect(narration(page)).toBe('✉ Mail an Nordhafen Intralogistik GmbH gesendet: Statusmeldung zu Ihrem Verfahren')
+    expect(page.get('[data-testid="step-meta"]').text()).toContain('simuliert')
+    await settle()
+    expect(workflowNodes(page).find((node) => node.id === mail)?.status).toBe('active')
+    await openTab(page, 'timeline')
+    const rows = timelineRows(page)
+    expect(rows).toHaveLength(4)
+    expect(rows[3]?.text).toContain('Mail senden')
+    expect(rows[3]?.text).toContain('02.03.2026')
+
+    await next(page)
+
+    expect(narration(page)).toContain('Revision A')
+    await settle()
+    expect(workflowNodes(page).find((node) => node.id === mail)?.status).toBe('done')
+  })
+
+  it('narrates a Catalog Node in English with ?lang=en', async () => {
+    const { page } = mountApp({ lang: 'en' })
+    await startDemo(page)
+    await settle()
+    await addCatalogNode(page, 'enquiry->preliminaryMeeting', 'waitDeadline')
+
+    await next(page)
+
+    expect(narration(page)).toBe('⏳ Waited for a deadline of 14 days')
   })
 })
