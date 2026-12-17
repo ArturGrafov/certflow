@@ -20,7 +20,7 @@ test('the "+" on a connection can be clicked in the real page and inserts a Cata
   await expect(menu).toBeVisible()
 })
 
-test('a Catalog Node inserted on a connection does not cover the nodes it sits between', async ({ page }) => {
+test('a Catalog Node inserted on a connection covers neither the nodes it sits between nor a node nearby', async ({ page }) => {
   await page.goto('./')
   await page.getByTestId('start-demo').click()
   const node = (id: string) => page.locator(`[data-testid="workflow-node"][data-node-id="${id}"]`)
@@ -34,6 +34,8 @@ test('a Catalog Node inserted on a connection does not cover the nodes it sits b
     ['loop', ['followUp', 'submitDrawing']],
     ['enquiry->preliminaryMeeting', ['enquiry', 'preliminaryMeeting']],
     ['drawingCheck->expertReview', ['drawingCheck', 'expertReview']],
+    // Below the middle of this connection lies Nachforderungen, inside the Prüfplanung frame.
+    ['order->submitDrawing', ['order', 'submitDrawing', 'followUp']],
   ] as const) {
     const ids = () => page.locator('[data-kind="catalog"]').evaluateAll((nodes) => nodes.map((n) => n.getAttribute('data-node-id')!))
     const before = await ids()

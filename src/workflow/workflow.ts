@@ -255,33 +255,48 @@ function absolutePosition(workflow: Workflow, layout: Layout, node: WorkflowNode
 /**
  * Where a newly inserted Catalog Node starts (relative to its parent): halfway
  * between its two neighbours if it fits in the gap between them, or else beside
- * that gap, so it covers neither.
+ * that gap, so it covers neither. Beside the gap it moves along to sit beside one
+ * of its neighbours instead if it would cover another node there.
  */
 export function insertionPosition(workflow: Workflow, layout: Layout, id: string): Position {
   const node = workflow.nodes.find((candidate) => candidate.id === id)
   const incoming = workflow.connections.find((connection) => connection.target === id)
   const outgoing = workflow.connections.find((connection) => connection.source === id)
   if (!node || !incoming || !outgoing) throw new Error(`'${id}' is not wired into the Workflow`)
-  const box = (neighbourId: string) => {
-    const neighbour = workflow.nodes.find((candidate) => candidate.id === neighbourId)!
+  const box = (neighbour: WorkflowNode) => {
     const { x, y } = absolutePosition(workflow, layout, neighbour)
     const { width, height } = nodeSize(neighbour)
     return { x: x + width / 2, y: y + height / 2, width, height }
   }
-  const from = box(incoming.source)
-  const to = box(outgoing.target)
-  const centre = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }
+  const nodeById = (nodeId: string) => workflow.nodes.find((candidate) => candidate.id === nodeId)!
+  const from = box(nodeById(incoming.source))
+  const to = box(nodeById(outgoing.target))
   const { width, height } = catalogNodeSize
+  const centre = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }
+  let alternatives: Position[] = []
   if (Math.abs(to.x - from.x) >= Math.abs(to.y - from.y)) {
     const gap = Math.abs(to.x - from.x) - (from.width + to.width) / 2
-    if (gap < width + insertionMargin) centre.y = Math.max(from.y + from.height / 2, to.y + to.height / 2) + height / 2 + insertionMargin
+    if (gap < width + insertionMargin) {
+      centre.y = Math.max(from.y + from.height / 2, to.y + to.height / 2) + height / 2 + insertionMargin
+      alternatives = [{ x: from.x, y: centre.y }, { x: to.x, y: centre.y }]
+    }
   } else {
     const gap = Math.abs(to.y - from.y) - (from.height + to.height) / 2
-    if (gap < height + insertionMargin) centre.x = Math.max(from.x + from.width / 2, to.x + to.width / 2) + width / 2 + insertionMargin
+    if (gap < height + insertionMargin) {
+      centre.x = Math.max(from.x + from.width / 2, to.x + to.width / 2) + width / 2 + insertionMargin
+      alternatives = [{ x: centre.x, y: from.y }, { x: centre.x, y: to.y }]
+    }
   }
-  const parent = node.parentId ? workflow.nodes.find((candidate) => candidate.id === node.parentId) : undefined
+  // Every other node is in the way, and so is a frame unless the new node sits inside it.
+  const obstacles = workflow.nodes.filter((other) => other.id !== id && other.id !== node.parentId).map(box)
+  const isFree = (at: Position) =>
+    obstacles.every(
+      (other) => Math.abs(other.x - at.x) * 2 >= other.width + width || Math.abs(other.y - at.y) * 2 >= other.height + height,
+    )
+  const chosen = [centre, ...alternatives].find(isFree) ?? centre
+  const parent = node.parentId ? nodeById(node.parentId) : undefined
   const origin = parent ? absolutePosition(workflow, layout, parent) : { x: 0, y: 0 }
-  return { x: centre.x - width / 2 - origin.x, y: centre.y - height / 2 - origin.y }
+  return { x: chosen.x - width / 2 - origin.x, y: chosen.y - height / 2 - origin.y }
 }
 
 /** The space kept between a new Catalog Node and its neighbours, in canvas pixels. */
