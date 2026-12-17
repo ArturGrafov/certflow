@@ -16,6 +16,10 @@ export const de = {
   'area.narration': 'Was gerade passiert ist',
   'area.project': 'Projekt',
   'lang.label': 'Sprache',
+  'narration.step': 'Schritt',
+  'narration.next': 'Weiter',
+  'narration.back': 'Zurück',
+  'narration.reset': 'Neustart',
   'footer.disclaimer':
     'Inoffizielle Demo, kein echtes System und keine echten Vorgänge. Kunde, Planer und Produkt sind fiktiv.',
   'footer.sourceIntro': 'Die Anforderungen stammen aus dem veröffentlichten',
@@ -40,6 +44,10 @@ export const en: Dictionary = {
   'area.narration': 'What just happened',
   'area.project': 'Project',
   'lang.label': 'Language',
+  'narration.step': 'Step',
+  'narration.next': 'Next',
+  'narration.back': 'Back',
+  'narration.reset': 'Reset',
   'footer.disclaimer':
     'Unofficial demo, not a real system and no real records. The customer, planner and product are fictional.',
   'footer.sourceIntro': 'The requirements come from the published',

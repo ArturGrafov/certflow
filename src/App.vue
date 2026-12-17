@@ -11,9 +11,7 @@
           <h2 class="text-sm font-semibold text-slate-500">{{ t('area.canvas') }}</h2>
         </section>
         <div class="grid min-h-0 grid-cols-2 gap-3">
-          <section class="rounded-lg border border-slate-200 bg-white p-3" data-testid="narration-panel">
-            <h2 class="text-sm font-semibold text-slate-500">{{ t('area.narration') }}</h2>
-          </section>
+          <NarrationPanel />
           <section class="rounded-lg border border-slate-200 bg-white p-3" data-testid="project-panel">
             <h2 class="text-sm font-semibold text-slate-500">{{ t('area.project') }}</h2>
           </section>
@@ -29,8 +27,11 @@ import { ref } from 'vue'
 import { provideI18n } from './i18n/i18n'
 import LandingOverlay from './layout/LandingOverlay.vue'
 import LanguageToggle from './layout/LanguageToggle.vue'
+import NarrationPanel from './layout/NarrationPanel.vue'
 import PageFooter from './layout/PageFooter.vue'
+import { providePlayback } from './playback/usePlayback'
 
 const { t } = provideI18n()
+providePlayback()
 const started = ref(false)
 </script>
