@@ -1,5 +1,5 @@
 <template>
-  <section class="flex min-h-0 flex-col gap-4 overflow-auto rounded-lg border border-slate-200 bg-white p-6" data-testid="closing-screen">
+  <section class="flex min-h-0 flex-col gap-4 overflow-hidden rounded-lg border border-slate-200 bg-white p-6" data-testid="closing-screen">
     <h2 class="text-2xl font-semibold tracking-tight">{{ t('closing.title') }}</h2>
     <div>
       <dl class="grid grid-cols-4 gap-3">
@@ -16,9 +16,9 @@
       </dl>
       <p class="mt-2 text-xs text-amber-800" data-testid="figures-illustrative">{{ t('closing.illustrative') }}</p>
     </div>
-    <div>
+    <div class="flex min-h-0 flex-1 flex-col">
       <h3 class="text-sm font-semibold uppercase tracking-wide text-slate-500">{{ t('closing.auditTrail') }}</h3>
-      <ol class="mt-1 text-sm">
+      <ol class="mt-1 min-h-0 flex-1 overflow-auto text-sm">
         <li
           v-for="({ playbackStep, skipped }, index) in state.timeline"
           :key="playbackStep.key"
