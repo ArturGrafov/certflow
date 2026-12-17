@@ -14,6 +14,21 @@
         </div>
       </div>
       <aside class="flex w-64 shrink-0 flex-col gap-2 overflow-auto">
+        <div v-if="state.drawings.length > 1" class="flex items-center gap-1" data-testid="revision-switch">
+          <span class="mr-1 text-xs text-slate-500">{{ t('drawing.revision') }}</span>
+          <button
+            v-for="{ revision } in state.drawings"
+            :key="revision.id"
+            type="button"
+            class="rounded-md px-2.5 py-0.5 font-medium"
+            :class="revision.id === shown.revision.id ? 'bg-slate-800 text-white' : 'border border-slate-300 text-slate-600 hover:bg-slate-100'"
+            :aria-pressed="revision.id === shown.revision.id ? 'true' : 'false'"
+            :data-revision="revision.id"
+            @click="revisionId = revision.id"
+          >
+            {{ revision.revision }}
+          </button>
+        </div>
         <p v-if="!checking" class="font-medium" :class="statusClass" data-testid="drawing-check-status">{{ statusText }}</p>
         <ol v-if="!checking" class="flex flex-col gap-2">
           <li
