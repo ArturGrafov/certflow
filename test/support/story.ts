@@ -140,3 +140,13 @@ export function documentPreview(page: Page): string {
 export async function closeDocument(page: Page): Promise<void> {
   await page.get('[data-testid="document-close"]').trigger('click')
 }
+
+/** The closing screen's figures by name, as their shown value. */
+export function closingFigures(page: Page): Record<string, string> {
+  return Object.fromEntries(
+    page.findAll('[data-testid="figure"]').map((figure) => [
+      figure.attributes('data-figure') ?? '',
+      figure.get('[data-testid="figure-value"]').text(),
+    ]),
+  )
+}

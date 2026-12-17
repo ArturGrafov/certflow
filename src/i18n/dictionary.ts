@@ -89,6 +89,12 @@ export const de = {
   'closing.title': 'Verfahren abgeschlossen',
   'closing.backToApp': 'Zurück zur Anwendung',
   'closing.restart': 'Demo neu starten',
+  'closing.figure.days': 'Tage von der Anfrage bis zum Zertifikat',
+  'closing.figure.reviewLoops': 'Prüfschleifen der Zeichnung',
+  'closing.figure.findingsCaught': 'Befunde vor den Brandversuchen erkannt',
+  'closing.figure.messagesSent': 'Nachrichten von Katalogknoten (simuliert)',
+  'closing.illustrative':
+    'Illustrative Kennzahlen: abgeleitet aus den fiktiven Daten dieses Durchlaufs, keine Messwerte eines echten Verfahrens.',
   'footer.disclaimer':
     'Inoffizielle Demo, kein echtes System und keine echten Vorgänge. Kunde, Planer und Produkt sind fiktiv.',
   'footer.sourceIntro': 'Die Anforderungen stammen aus dem veröffentlichten',
@@ -186,6 +192,12 @@ export const en: Dictionary = {
   'closing.title': 'Project complete',
   'closing.backToApp': 'Back to app',
   'closing.restart': 'Restart demo',
+  'closing.figure.days': 'days from Enquiry to Certificate',
+  'closing.figure.reviewLoops': 'drawing review loops',
+  'closing.figure.findingsCaught': 'Findings caught before the fire tests',
+  'closing.figure.messagesSent': 'messages sent by Catalog Nodes (simulated)',
+  'closing.illustrative':
+    'Illustrative figures: derived from the fictional data of this run, not measurements of a real project.',
   'footer.disclaimer':
     'Unofficial demo, not a real system and no real records. The customer, planner and product are fictional.',
   'footer.sourceIntro': 'The requirements come from the published',

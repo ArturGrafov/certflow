@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { mountApp } from './support/mountApp'
-import { currentStep, jumpTo, narration, next, openTab, startDemo, taskRows } from './support/story'
+import { addCatalogNode, closingFigures, currentStep, jumpTo, narration, next, openTab, settle, startDemo, taskRows } from './support/story'
 
 const closing = '[data-testid="closing-screen"]'
 
@@ -51,5 +51,34 @@ describe('Closing screen', () => {
     await next(page)
     expect(currentStep(page)).toBe(2)
     expect(page.find(closing).exists()).toBe(false)
+  })
+
+  it('shows figures derived from the played-back project, labelled as illustrative', async () => {
+    const { page } = mountApp()
+    await startDemo(page)
+    await jumpTo(page, 17)
+    await next(page)
+
+    expect(closingFigures(page)).toEqual({
+      days: '120',
+      reviewLoops: '1',
+      findingsCaught: '3',
+      messagesSent: '0',
+    })
+    expect(page.get('[data-testid="figures-illustrative"]').text()).toContain('Illustrativ')
+  })
+
+  it('counts the messages sent by send-mail Catalog Nodes the project ran', async () => {
+    const { page } = mountApp({ lang: 'en' })
+    await startDemo(page)
+    await settle()
+    await addCatalogNode(page, 'order->submitDrawing', 'sendMail')
+    await addCatalogNode(page, 'loop', 'sendMail')
+    await addCatalogNode(page, 'enquiry->preliminaryMeeting', 'notifyPortal')
+
+    await next(page, 17 + 3)
+
+    expect(closingFigures(page).messagesSent).toBe('2')
+    expect(page.get('[data-testid="figures-illustrative"]').text()).toContain('Illustrative')
   })
 })
