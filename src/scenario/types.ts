@@ -38,8 +38,20 @@ export interface Subflow {
   readonly loopEdge: { readonly id: string; readonly from: string; readonly to: string }
 }
 
+/** Who a Task waits on. */
+export type TaskOwner = Extract<ActorId, 'customer' | 'expert' | 'certificationBody'>
+
+export interface Task {
+  readonly id: string
+  readonly title: Localized
+  readonly owner: TaskOwner
+  readonly phaseId: string
+}
+
 /** What a script step does to the project. Folded in order by playback. */
-export type Effect = never
+export type Effect =
+  | { readonly kind: 'openTask'; readonly taskId: string }
+  | { readonly kind: 'closeTask'; readonly taskId: string }
 
 /** One of the script's steps, told by the narration panel. */
 export interface ScriptStep {
@@ -64,4 +76,6 @@ export interface Scenario {
   readonly subflow: Subflow
   /** In script order. */
   readonly steps: readonly ScriptStep[]
+  /** Every Task a step can open or close. */
+  readonly tasks: readonly Task[]
 }

@@ -49,7 +49,9 @@ export const nordhafen: Scenario = {
         de: 'Die Nordhafen Intralogistik GmbH fragt die Zertifizierung des Sprinklerschutzkonzepts für ihr FlexStore Shuttle an. CertFlow legt dafür ein Zertifizierungsverfahren an und gibt der Zertifizierungsstelle die erste Aufgabe.',
         en: 'Nordhafen Intralogistik GmbH enquires about certifying the sprinkler protection concept of its FlexStore Shuttle. CertFlow opens a Certification Project for it and gives the certification body its first Task.',
       },
-      effects: [],
+      effects: [
+        { kind: 'openTask', taskId: 'reviewEnquiry' },
+      ],
     },
     {
       id: 'preliminaryMeeting',
@@ -61,7 +63,10 @@ export const nordhafen: Scenario = {
         de: 'Die Zertifizierungsstelle führt das Vorgespräch mit Nordhafen Intralogistik und dem Planungsbüro Brandt & Partner Ingenieure. Gemeinsam legen sie Einsatzgrenzen und Bemessungsparameter fest: Regalebenen höchstens 2,0 m übereinander, Nassanlage, 60 Minuten Wirkzeit.',
         en: 'The certification body holds the preliminary meeting with Nordhafen Intralogistik and the planner Brandt & Partner Ingenieure. Together they agree the limits of use and the sizing parameters: rack levels at most 2.0 m apart, a wet system, 60 minutes operating time.',
       },
-      effects: [],
+      effects: [
+        { kind: 'closeTask', taskId: 'reviewEnquiry' },
+        { kind: 'openTask', taskId: 'placeOrder' },
+      ],
     },
     {
       id: 'order',
@@ -73,7 +78,10 @@ export const nordhafen: Scenario = {
         de: 'Nordhafen Intralogistik erteilt den Auftrag zur Zertifizierung. Die Zertifizierungsstelle bestätigt ihn, und CertFlow legt die Auftragsbestätigung bei den Dokumenten ab.',
         en: 'Nordhafen Intralogistik places the Order for certification. The certification body confirms it, and CertFlow files the order confirmation under Documents.',
       },
-      effects: [],
+      effects: [
+        { kind: 'closeTask', taskId: 'placeOrder' },
+        { kind: 'openTask', taskId: 'submitDocumentation' },
+      ],
     },
     {
       id: 'submitRevisionA',
@@ -86,7 +94,10 @@ export const nordhafen: Scenario = {
         de: 'Der Kunde reicht die technischen Unterlagen ein, darunter die Zeichnung des Planers in Revision A. Die Prüfplanung beginnt: Bevor ein Brandversuch gebucht wird, muss die Zeichnung der Richtlinie entsprechen.',
         en: "The customer submits the technical documentation, including the planner's drawing as Drawing Revision A. Test planning begins: before any fire test is booked, the drawing must meet the guideline.",
       },
-      effects: [],
+      effects: [
+        { kind: 'closeTask', taskId: 'submitDocumentation' },
+        { kind: 'openTask', taskId: 'reviewDocumentation' },
+      ],
     },
     {
       id: 'checkRevisionA',
@@ -177,7 +188,10 @@ export const nordhafen: Scenario = {
         de: 'Der Sachverständige gibt die technischen Unterlagen frei. Die Zeichnungsschleife hat drei Wochen gedauert, und kein Mangel bleibt bis zu den Brandversuchen liegen.',
         en: 'The expert signs off the technical documentation. The drawing loop took three weeks, and no flaw is left waiting for the fire tests.',
       },
-      effects: [],
+      effects: [
+        { kind: 'closeTask', taskId: 'reviewDocumentation' },
+        { kind: 'openTask', taskId: 'sendPlanAndOffer' },
+      ],
     },
     {
       id: 'planAndOfferSent',
@@ -189,7 +203,10 @@ export const nordhafen: Scenario = {
         de: 'Die Zertifizierungsstelle erstellt den Zertifizierungsplan mit Prüfumfang und Terminen. Sie schickt ihn zusammen mit dem Angebot an Nordhafen Intralogistik.',
         en: 'The certification body draws up the certification plan with the test scope and dates. It sends the plan with the offer to Nordhafen Intralogistik.',
       },
-      effects: [],
+      effects: [
+        { kind: 'closeTask', taskId: 'sendPlanAndOffer' },
+        { kind: 'openTask', taskId: 'acceptOffer' },
+      ],
     },
     {
       id: 'offerAccepted',
@@ -201,7 +218,10 @@ export const nordhafen: Scenario = {
         de: 'Nordhafen Intralogistik nimmt das Angebot an. Die Zertifizierungsstelle bucht die Brand- und Löschversuche.',
         en: 'Nordhafen Intralogistik accepts the offer. The certification body books the fire and extinguishing tests.',
       },
-      effects: [],
+      effects: [
+        { kind: 'closeTask', taskId: 'acceptOffer' },
+        { kind: 'openTask', taskId: 'runFireTests' },
+      ],
     },
     {
       id: 'fireTestsPassed',
@@ -213,7 +233,10 @@ export const nordhafen: Scenario = {
         de: 'Die Sachverständigen führen die Brand- und Löschversuche an einem Versuchsaufbau des FlexStore Shuttle durch. Die Sprinkleranlage beherrscht den Brand innerhalb der Kriterien; die Versuche sind bestanden.',
         en: 'The experts run the fire and extinguishing tests on a FlexStore Shuttle test rig. The sprinkler system controls the fire within the criteria; the tests are passed.',
       },
-      effects: [],
+      effects: [
+        { kind: 'closeTask', taskId: 'runFireTests' },
+        { kind: 'openTask', taskId: 'writeTestReport' },
+      ],
     },
     {
       id: 'testReportWritten',
@@ -225,7 +248,10 @@ export const nordhafen: Scenario = {
         de: 'Die Sachverständigen fassen Unterlagenprüfung und Versuche im Prüfbericht zusammen. CertFlow legt ihn bei den Dokumenten ab und übergibt ihn der Zertifizierungsstelle.',
         en: 'The experts write up the documentation review and the tests in the Test Report. CertFlow files it under Documents and hands it to the certification body.',
       },
-      effects: [],
+      effects: [
+        { kind: 'closeTask', taskId: 'writeTestReport' },
+        { kind: 'openTask', taskId: 'assessTestReport' },
+      ],
     },
     {
       id: 'assessed',
@@ -237,7 +263,10 @@ export const nordhafen: Scenario = {
         de: 'Die Zertifizierungsstelle bewertet den Prüfbericht gegen die Richtlinie. Sie entscheidet, dass das Schutzkonzept die Anforderungen erfüllt.',
         en: 'The certification body assesses the Test Report against the guideline. It decides that the protection concept meets the requirements.',
       },
-      effects: [],
+      effects: [
+        { kind: 'closeTask', taskId: 'assessTestReport' },
+        { kind: 'openTask', taskId: 'issueCertificate' },
+      ],
     },
     {
       id: 'certificateIssued',
@@ -249,7 +278,56 @@ export const nordhafen: Scenario = {
         de: 'Die Zertifizierungsstelle erteilt das Zertifikat für das Sprinklerschutzkonzept des FlexStore Shuttle, gültig für vier Jahre. Das Verfahren ist abgeschlossen, und jeder Schritt ist mit Akteur und Datum nachvollziehbar.',
         en: 'The certification body issues the Certificate for the FlexStore Shuttle sprinkler protection concept, valid for four years. The project is complete, and every step is traceable to its actor and date.',
       },
-      effects: [],
+      effects: [
+        { kind: 'closeTask', taskId: 'issueCertificate' },
+      ],
+    },
+  ],
+  tasks: [
+    {
+      id: 'reviewEnquiry',
+      title: { de: 'Anfrage prüfen und Vorgespräch vereinbaren', en: 'Review the Enquiry and arrange the preliminary meeting' },
+      owner: 'certificationBody',
+      phaseId: 'enquiry',
+    },
+    { id: 'placeOrder', title: { de: 'Auftrag erteilen', en: 'Place the Order' }, owner: 'customer', phaseId: 'order' },
+    {
+      id: 'submitDocumentation',
+      title: { de: 'Technische Unterlagen einreichen', en: 'Submit the technical documentation' },
+      owner: 'customer',
+      phaseId: 'testPlanning',
+    },
+    {
+      id: 'reviewDocumentation',
+      title: { de: 'Technische Unterlagen prüfen', en: 'Review the technical documentation' },
+      owner: 'expert',
+      phaseId: 'testPlanning',
+    },
+    {
+      id: 'sendPlanAndOffer',
+      title: { de: 'Zertifizierungsplan und Angebot erstellen', en: 'Draw up the certification plan and offer' },
+      owner: 'certificationBody',
+      phaseId: 'certificationPlan',
+    },
+    { id: 'acceptOffer', title: { de: 'Angebot annehmen', en: 'Accept the offer' }, owner: 'customer', phaseId: 'certificationPlan' },
+    {
+      id: 'runFireTests',
+      title: { de: 'Brand- und Löschversuche durchführen', en: 'Run the fire and extinguishing tests' },
+      owner: 'expert',
+      phaseId: 'fireTests',
+    },
+    { id: 'writeTestReport', title: { de: 'Prüfbericht schreiben', en: 'Write the Test Report' }, owner: 'expert', phaseId: 'testReport' },
+    {
+      id: 'assessTestReport',
+      title: { de: 'Prüfbericht bewerten', en: 'Assess the Test Report' },
+      owner: 'certificationBody',
+      phaseId: 'assessment',
+    },
+    {
+      id: 'issueCertificate',
+      title: { de: 'Zertifikat erteilen', en: 'Issue the Certificate' },
+      owner: 'certificationBody',
+      phaseId: 'certificate',
     },
   ],
 }

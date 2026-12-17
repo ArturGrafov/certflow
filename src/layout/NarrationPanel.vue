@@ -32,17 +32,16 @@
 import { computed } from 'vue'
 import { useI18n } from '../i18n/i18n'
 import { usePlayback } from '../playback/usePlayback'
+import { useScenarioText } from './scenarioText'
 import StepIndicator from './StepIndicator.vue'
 
 const { t, text, date } = useI18n()
-const { scenario, state, next, back, reset } = usePlayback()
+const { state, next, back, reset } = usePlayback()
+const { actor } = useScenarioText()
 
 const secondary =
   'rounded-md border border-slate-300 bg-white px-4 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40'
 
 const step = computed(() => state.value.current.step)
-const actorLabel = computed(() => {
-  const actor = scenario.actors[step.value.actor]
-  return actor.organisation ? `${text(actor.role)} (${actor.organisation})` : text(actor.role)
-})
+const actorLabel = computed(() => actor(step.value.actor))
 </script>

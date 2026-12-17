@@ -1,4 +1,4 @@
-import type { Scenario, ScriptStep } from '../scenario/types'
+import type { Scenario, ScriptStep, Task } from '../scenario/types'
 
 /** One stop of the playback sequence. Ticket 05 adds Catalog Node steps alongside script steps. */
 export interface ScriptPlaybackStep {
@@ -52,6 +52,8 @@ export function reset(playback: Playback): Playback {
 
 export type StepStatus = 'done' | 'current' | 'upcoming'
 
+export type TaskStatus = 'open' | 'done'
+
 /** The project as it stands at the current position. Views read only this. */
 export interface ProjectState {
   readonly current: PlaybackStep
@@ -60,11 +62,29 @@ export interface ProjectState {
   readonly stepCount: number
   /** Every step of the sequence with where it stands relative to the position. */
   readonly steps: readonly { readonly playbackStep: PlaybackStep; readonly status: StepStatus }[]
+  /** Every Task opened so far, in the order opened. */
+  readonly tasks: readonly { readonly task: Task; readonly status: TaskStatus }[]
 }
 
-export function derive(playback: Playback): ProjectState {
+/** Folds the effects of every step up to and including the position. */
+export function derive(scenario: Scenario, playback: Playback): ProjectState {
   const current = playback.sequence[playback.position]
   if (!current) throw new Error(`No playback step at position ${playback.position}`)
+
+  const taskStatus = new Map<string, TaskStatus>()
+  for (const { step } of playback.sequence.slice(0, playback.position + 1)) {
+    for (const effect of step.effects) {
+      switch (effect.kind) {
+        case 'openTask':
+          taskStatus.set(effect.taskId, 'open')
+          break
+        case 'closeTask':
+          taskStatus.set(effect.taskId, 'done')
+          break
+      }
+    }
+  }
+
   return {
     current,
     stepNumber: playback.position + 1,
@@ -73,5 +93,12 @@ export function derive(playback: Playback): ProjectState {
       playbackStep,
       status: index < playback.position ? 'done' : index === playback.position ? 'current' : 'upcoming',
     })),
+    tasks: [...taskStatus].map(([taskId, status]) => ({ task: findTask(scenario, taskId), status })),
   }
+}
+
+function findTask(scenario: Scenario, taskId: string): Task {
+  const task = scenario.tasks.find((candidate) => candidate.id === taskId)
+  if (!task) throw new Error(`Scenario has no Task '${taskId}'`)
+  return task
 }

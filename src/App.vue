@@ -12,9 +12,7 @@
         </section>
         <div class="grid min-h-0 grid-cols-2 gap-3">
           <NarrationPanel />
-          <section class="rounded-lg border border-slate-200 bg-white p-3" data-testid="project-panel">
-            <h2 class="text-sm font-semibold text-slate-500">{{ t('area.project') }}</h2>
-          </section>
+          <ProjectPanel />
         </div>
       </template>
     </main>
@@ -29,6 +27,7 @@ import LandingOverlay from './layout/LandingOverlay.vue'
 import LanguageToggle from './layout/LanguageToggle.vue'
 import NarrationPanel from './layout/NarrationPanel.vue'
 import PageFooter from './layout/PageFooter.vue'
+import ProjectPanel from './layout/ProjectPanel.vue'
 import { providePlayback } from './playback/usePlayback'
 
 const { t } = provideI18n()

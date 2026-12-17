@@ -21,7 +21,7 @@ export function providePlayback(scenario: Scenario = nordhafen): PlaybackApi {
   const current = shallowRef(playback.start(playback.buildSequence(scenario)))
   const api: PlaybackApi = {
     scenario,
-    state: computed(() => playback.derive(current.value)),
+    state: computed(() => playback.derive(scenario, current.value)),
     next: () => (current.value = playback.next(current.value)),
     back: () => (current.value = playback.back(current.value)),
     jumpTo: (position) => (current.value = playback.jumpTo(current.value, position)),

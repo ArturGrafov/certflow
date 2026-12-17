@@ -47,3 +47,13 @@ export function stepStatuses(page: Page): string[] {
     .findAll('[data-step]')
     .map((entry) => entry.attributes('data-status') ?? '')
 }
+
+/** Opens a project panel tab: tasks or timeline. */
+export async function openTab(page: Page, tab: 'tasks' | 'timeline'): Promise<void> {
+  await page.get(`[data-testid="tab-${tab}"]`).trigger('click')
+}
+
+/** The Tasks tab's rows, as their visible text. */
+export function taskRows(page: Page): string[] {
+  return page.findAll('[data-testid="task"]').map((row) => row.text())
+}
