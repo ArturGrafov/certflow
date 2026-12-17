@@ -6,6 +6,7 @@ import {
   currentStep,
   jumpTo,
   clickCanvas,
+  deleteCatalogNode,
   editNodeField,
   narration,
   next,
@@ -157,5 +158,22 @@ describe('Configuring Catalog Nodes', () => {
       { label: 'Empfänger', value: 'Nordhafen Intralogistik GmbH' },
       { label: 'Betreff', value: 'Reminder test planning' },
     ])
+  })
+
+  it('closes the panel with its close button or when the selected node is deleted, and offers a script node only its label', async () => {
+    const { page } = mountApp()
+    await startDemo(page)
+    await settle()
+    const script = await addCatalogNode(page, 'order->submitDrawing', 'script')
+
+    await selectNode(page, script)
+    expect(nodePanel(page)).toEqual([{ label: 'Bezeichnung', value: 'Skript' }])
+    await page.get('[data-testid="node-panel-close"]').trigger('click')
+    await settle()
+    expect(nodePanel(page)).toBeNull()
+
+    await selectNode(page, script)
+    await deleteCatalogNode(page, script)
+    expect(nodePanel(page)).toBeNull()
   })
 })
