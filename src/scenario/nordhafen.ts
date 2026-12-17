@@ -9,6 +9,20 @@ const sprinklerConcept: Citation = {
   url: sources.sprinklerConcept,
 }
 
+const drawingTitle = {
+  de: 'Regalsprinklerung Doppelregal, Ansicht und Draufsicht',
+  en: 'In-rack sprinklers, double rack, elevation and plan',
+}
+
+/** Compliant in both revisions: the values the SSI Flexi Shuttle concept asks for. */
+const drawingNotes = [
+  { label: { de: 'Sprinkler', en: 'Sprinklers' }, value: { de: 'K80, RTI < 50, 68 °C', en: 'K80, RTI < 50, 68 °C' } },
+  { label: { de: 'Anlagenart', en: 'System' }, value: { de: 'Nassanlage', en: 'Wet system' } },
+  { label: { de: 'Betriebszeit', en: 'Operating time' }, value: { de: '60 min', en: '60 min' } },
+  { label: { de: 'Quergasse', en: 'Cross aisle' }, value: { de: '150 mm', en: '150 mm' } },
+  { label: { de: 'Längsgasse', en: 'Longitudinal aisle' }, value: { de: '100 mm', en: '100 mm' } },
+]
+
 /**
  * The Certification Project CertFlow plays back: the fictional Nordhafen
  * Intralogistik GmbH certifies the in-rack sprinkler protection concept of its
@@ -23,6 +37,7 @@ export const nordhafen: Scenario = {
     certificationBody: { role: { de: 'Zertifizierungsstelle', en: 'Certification body' } },
     certflow: { role: { de: 'CertFlow', en: 'CertFlow' } },
   },
+  product: 'FlexStore Shuttle',
 
   phases: [
     { id: 'enquiry', name: { de: 'Anfrage', en: 'Enquiry' } },
@@ -390,7 +405,10 @@ export const nordhafen: Scenario = {
       id: 'A',
       revision: 'A',
       drawingNumber: 'BPI-FS-2026-014',
+      title: drawingTitle,
       date: '2026-02-26',
+      design: { sprinklerSpacingM: 1.8, doubledAtUprights: false, branchLines: 2, levelSpacingM: 2.0 },
+      notes: drawingNotes,
       findings: [
         {
           id: 'spacing',
@@ -427,7 +445,16 @@ export const nordhafen: Scenario = {
         },
       ],
     },
-    { id: 'B', revision: 'B', drawingNumber: 'BPI-FS-2026-014', date: '2026-03-16', findings: [] },
+    {
+      id: 'B',
+      revision: 'B',
+      drawingNumber: 'BPI-FS-2026-014',
+      title: drawingTitle,
+      date: '2026-03-16',
+      design: { sprinklerSpacingM: 1.5, doubledAtUprights: true, branchLines: 3, levelSpacingM: 2.0 },
+      notes: drawingNotes,
+      findings: [],
+    },
   ],
 
   documents: [
