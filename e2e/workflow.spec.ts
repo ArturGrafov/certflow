@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { settledBox } from './support/layout'
 
 test.use({ viewport: { width: 1920, height: 1080 } })
 
@@ -22,6 +23,7 @@ test('dragging a Process Node moves it, Back keeps it there and Reset restores t
   await page.getByTestId('start-demo').click()
   const order = page.locator('[data-testid="workflow-node"][data-node-id="order"]')
   await expect(order).toBeVisible()
+  await settledBox(order)
   const start = await centre(order)
 
   await drag(page, order, { x: 0, y: 120 })
@@ -43,19 +45,19 @@ test('the presenter can zoom, pan and fit the Workflow back to the screen', asyn
   await page.getByTestId('start-demo').click()
   const order = page.locator('[data-testid="workflow-node"][data-node-id="order"]')
   await expect(order).toBeVisible()
-  const fitted = (await order.boundingBox())!
+  const fitted = await settledBox(order)
 
   await page.getByRole('button', { name: 'Zoom in' }).click()
   await expect.poll(async () => (await order.boundingBox())!.width).toBeGreaterThan(fitted.width * 1.1)
 
   // Pan by dragging empty canvas near the left edge, below the catalog drawer's toggle.
-  const before = await centre(order)
+  const zoomed = await settledBox(order)
   const canvas = (await page.getByTestId('canvas-area').boundingBox())!
   await page.mouse.move(canvas.x + 40, canvas.y + 120)
   await page.mouse.down()
   await page.mouse.move(canvas.x + 140, canvas.y + 120, { steps: 5 })
   await page.mouse.up()
-  expect((await centre(order)).x).toBeGreaterThan(before.x + 50)
+  await expect.poll(async () => (await order.boundingBox())!.x).toBeGreaterThan(zoomed.x + 50)
 
   await page.getByRole('button', { name: 'Fit to screen' }).click()
   await expect.poll(async () => Math.round((await order.boundingBox())!.width)).toBe(Math.round(fitted.width))
