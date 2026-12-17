@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { mountApp } from './support/mountApp'
 import {
   addCatalogNode,
+  back,
+  currentStep,
   catalogMenuTypes,
   narration,
   next,
@@ -88,5 +90,46 @@ describe('Node Catalog', () => {
     await next(page)
 
     expect(narration(page)).toBe('⏳ Waited for a deadline of 14 days')
+  })
+
+  it('runs a Catalog Node on the loop edge each time the loop is taken, and one inside the loop in both rounds', async () => {
+    const { page } = mountApp()
+    await startDemo(page)
+    await settle()
+    await addCatalogNode(page, 'loop', 'notifyPortal')
+    await addCatalogNode(page, 'submitDrawing->drawingCheck', 'createTask')
+
+    await next(page, 30)
+
+    expect(currentStep(page)).toBe(17 + 3)
+    await openTab(page, 'timeline')
+    const titles = timelineRows(page).map((row) => row.text)
+    expect(titles.filter((text) => text.includes('Kundenportal benachrichtigen'))).toHaveLength(1)
+    expect(titles.filter((text) => text.includes('Aufgabe anlegen'))).toHaveLength(2)
+    const portal = titles.findIndex((text) => text.includes('Kundenportal benachrichtigen'))
+    expect(titles[portal - 1]).toContain('Nachforderungen')
+    expect(titles[portal + 1]).toContain('Revision B')
+    await settle()
+    expect(workflowConnections(page).filter((connection) => connection.id.startsWith('loop')).map((connection) => connection.taken)).toEqual([true, true])
+  })
+
+  it('crossing the loop edge again after Back stops at its Catalog Node again, with one Timeline entry', async () => {
+    const { page } = mountApp()
+    await startDemo(page)
+    await settle()
+    await addCatalogNode(page, 'loop', 'notifyPortal')
+    await next(page, 8)
+    expect(narration(page)).toBe('⚑ Kundenportal benachrichtigt: Neuer Stand in Ihrem Verfahren')
+
+    await next(page)
+    await back(page)
+    await back(page)
+    await next(page)
+
+    expect(narration(page)).toBe('⚑ Kundenportal benachrichtigt: Neuer Stand in Ihrem Verfahren')
+    await next(page)
+    await openTab(page, 'timeline')
+    expect(timelineRows(page).filter((row) => row.text.includes('Kundenportal benachrichtigen'))).toHaveLength(1)
+    expect(timelineRows(page).some((row) => row.skipped)).toBe(false)
   })
 })
