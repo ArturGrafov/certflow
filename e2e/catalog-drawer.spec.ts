@@ -75,7 +75,9 @@ test('the open drawer stays inside the canvas, clear of the narration and projec
   expect(drawer.y + drawer.height).toBeLessThan(Math.min(narration.y, project.y))
   await expect(page.getByTestId('narration-panel')).toBeInViewport({ ratio: 1 })
   await expect(page.getByTestId('project-panel')).toBeInViewport({ ratio: 1 })
-  await expect(page.locator('[data-testid="drawer-type"]').last()).toBeVisible()
+  // All types fit without scrolling the drawer.
+  const last = (await page.locator('[data-testid="drawer-type"]').last().boundingBox())!
+  expect(last.y + last.height).toBeLessThanOrEqual(drawer.y + drawer.height)
 
   await page.getByTestId('catalog-drawer-toggle').click()
   await expect(page.getByTestId('catalog-drawer')).toHaveCount(0)
