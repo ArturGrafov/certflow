@@ -1,3 +1,4 @@
+import type { PlaybackStep, ProjectState } from '../playback/playback'
 import type { Localized, Position, Scenario } from '../scenario/types'
 
 /**
@@ -43,5 +44,33 @@ export function buildWorkflow(scenario: Scenario): Workflow {
 export function initialLayout(scenario: Scenario): Layout {
   return Object.fromEntries(
     [...scenario.phases, ...scenario.subflow.nodes].map((node) => [node.id, node.position]),
+  )
+}
+
+/** Where a node stands relative to the project's current step. */
+export type NodeStatus = 'done' | 'active' | 'upcoming'
+
+/** What a Process Node's view shows. */
+export interface ProcessNodeData {
+  readonly node: ProcessNode
+  readonly status: NodeStatus
+}
+
+/** The node a step stands on (a subflow node or a Phase), and the Phase framing it, if any. */
+export function nodesOfStep(playbackStep: PlaybackStep): string[] {
+  const { step } = playbackStep
+  return step.subflowNodeId ? [step.subflowNodeId, step.phaseId] : [step.phaseId]
+}
+
+/**
+ * Every node's status at the current step: active where the project stands,
+ * done where it has been, upcoming elsewhere. A node visited on an earlier pass
+ * of the loop stays done.
+ */
+export function nodeStatuses(workflow: Workflow, state: ProjectState): Record<string, NodeStatus> {
+  const active = new Set(nodesOfStep(state.current))
+  const reached = new Set(state.timeline.flatMap(({ playbackStep }) => nodesOfStep(playbackStep)))
+  return Object.fromEntries(
+    workflow.nodes.map(({ id }) => [id, active.has(id) ? 'active' : reached.has(id) ? 'done' : 'upcoming']),
   )
 }

@@ -12,19 +12,21 @@ import '@vue-flow/core/dist/style.css'
 import { computed } from 'vue'
 import { usePlayback } from '../playback/usePlayback'
 import ProcessNodeView from './ProcessNodeView.vue'
-import { buildWorkflow, initialLayout, type ProcessNode } from './workflow'
+import { buildWorkflow, initialLayout, nodeStatuses, type ProcessNodeData } from './workflow'
 
-const { scenario } = usePlayback()
+const { scenario, state } = usePlayback()
 const workflow = buildWorkflow(scenario)
 const layout = initialLayout(scenario)
 
-const nodes = computed<Node<ProcessNode>[]>(() =>
+const statuses = computed(() => nodeStatuses(workflow, state.value))
+
+const nodes = computed<Node<ProcessNodeData>[]>(() =>
   workflow.nodes.map((node) => ({
     id: node.id,
     type: node.kind,
     position: { ...layout[node.id]! },
     parentNode: node.parentId,
-    data: node,
+    data: { node, status: statuses.value[node.id]! },
     style: node.frame ? { width: `${node.frame.width}px`, height: `${node.frame.height}px` } : { width: '170px' },
   })),
 )

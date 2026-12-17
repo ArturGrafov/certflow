@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { mountApp } from './support/mountApp'
-import { settle, startDemo, workflowNodes } from './support/story'
+import { back, jumpTo, next, reset, settle, startDemo, workflowNodes } from './support/story'
+
+type Page = ReturnType<typeof mountApp>['page']
+
+async function nodeStatus(page: Page): Promise<Record<string, string>> {
+  await settle()
+  return Object.fromEntries(workflowNodes(page).map((node) => [node.id, node.status]))
+}
+
+const upcoming = (ids: string[]) => Object.fromEntries(ids.map((id) => [id, 'upcoming']))
+const afterTestPlanning = ['certificationPlan', 'fireTests', 'testReport', 'assessment', 'certificate']
+
 
 describe('Workflow canvas', () => {
   it('shows a Process Node per Phase, with test planning expanded into its subflow', async () => {
@@ -34,5 +45,68 @@ describe('Workflow canvas', () => {
     expect(labels).toContain('Enquiry')
     expect(labels).toContain('Drawing Check')
     expect(labels).toContain('Certificate')
+  })
+
+  it('marks the active node, the finished ones done and the later ones upcoming as the presenter clicks Next', async () => {
+    const { page } = mountApp()
+    await startDemo(page)
+    expect(await nodeStatus(page)).toEqual({
+      enquiry: 'active',
+      ...upcoming(['preliminaryMeeting', 'order', 'testPlanning', 'submitDrawing', 'drawingCheck', 'expertReview', 'followUp']),
+      ...upcoming(afterTestPlanning),
+    })
+
+    await next(page, 4)
+
+    expect(await nodeStatus(page)).toEqual({
+      enquiry: 'done',
+      preliminaryMeeting: 'done',
+      order: 'done',
+      testPlanning: 'active',
+      submitDrawing: 'done',
+      drawingCheck: 'active',
+      ...upcoming(['expertReview', 'followUp']),
+      ...upcoming(afterTestPlanning),
+    })
+  })
+
+  it('follows Back, a jump and Reset', async () => {
+    const { page } = mountApp()
+    await startDemo(page)
+    await next(page, 4)
+
+    await back(page)
+    expect(await nodeStatus(page)).toMatchObject({ testPlanning: 'active', submitDrawing: 'active', drawingCheck: 'upcoming' })
+
+    await jumpTo(page, 12)
+    expect(await nodeStatus(page)).toMatchObject({
+      order: 'done',
+      testPlanning: 'done',
+      submitDrawing: 'done',
+      drawingCheck: 'done',
+      expertReview: 'done',
+      followUp: 'done',
+      certificationPlan: 'active',
+      fireTests: 'upcoming',
+    })
+
+    await reset(page)
+    expect(await nodeStatus(page)).toMatchObject({ enquiry: 'active', order: 'upcoming', testPlanning: 'upcoming', certificationPlan: 'upcoming' })
+  })
+
+  it('shows the second round of the loop with the rest of the subflow done', async () => {
+    const { page } = mountApp()
+    await startDemo(page)
+
+    await jumpTo(page, 9)
+
+    expect(await nodeStatus(page)).toMatchObject({
+      testPlanning: 'active',
+      submitDrawing: 'active',
+      drawingCheck: 'done',
+      expertReview: 'done',
+      followUp: 'done',
+      certificationPlan: 'upcoming',
+    })
   })
 })
