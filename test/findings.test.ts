@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { mountApp } from './support/mountApp'
-import { jumpTo, openTab, startDemo } from './support/story'
+import { back, jumpTo, next, openTab, startDemo } from './support/story'
 
 type Page = ReturnType<typeof mountApp>['page']
 
@@ -16,6 +16,8 @@ function markers(page: Page) {
 }
 
 const findings = (page: Page) => page.findAll('[data-testid="finding"]')
+const findingStatuses = (page: Page) => page.findAll('[data-testid="finding-status"]').map((status) => status.text())
+const checkStatus = (page: Page) => page.get('[data-testid="drawing-check-status"]').text()
 
 describe('Findings on Drawing Revision A', () => {
   it('marks exactly three numbered red circles at their places on the drawing', async () => {
@@ -62,5 +64,24 @@ describe('Findings on Drawing Revision A', () => {
     expect(findings(page)[0]?.text()).toContain('1.80 m')
     expect(findings(page)[0]?.get('a').text()).toBe('SSI Flexi Shuttle sprinkler protection concept (VdS 3115, VdS CEA 4001)')
     expect(page.get('[data-testid="drawing-sheet"]').text()).toContain('Wet system')
+  })
+
+  it('shows each Finding as proposed before the expert step and confirmed after it', async () => {
+    const { page } = mountApp()
+    await startDemo(page)
+    await jumpTo(page, 6)
+    await openTab(page, 'drawing')
+
+    expect(findingStatuses(page)).toEqual(Array(3).fill('vorgeschlagen (KI)'))
+    expect(checkStatus(page)).toContain('3 Befunde vorgeschlagen')
+
+    await next(page)
+
+    expect(findingStatuses(page)).toEqual(Array(3).fill('vom Sachverständigen bestätigt'))
+    expect(checkStatus(page)).toContain('3 Befunde bestätigt')
+
+    await back(page)
+
+    expect(findingStatuses(page)).toEqual(Array(3).fill('vorgeschlagen (KI)'))
   })
 })

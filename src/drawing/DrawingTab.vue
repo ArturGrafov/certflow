@@ -40,7 +40,9 @@
               rel="noopener noreferrer"
               class="mt-1 block text-xs text-teal-700 underline hover:text-teal-900"
             >{{ text(finding.source.title) }}</a>
-            <span class="mt-1 inline-block rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600" data-testid="finding-status">
+            <span class="mt-1 inline-block rounded px-1.5 py-0.5 text-xs"
+              :class="status === 'confirmed' ? 'bg-slate-800 text-white' : 'border border-dashed border-slate-400 text-slate-600'"
+              data-testid="finding-status">
               {{ t(`finding.${status}`) }}
             </span>
           </li>
@@ -87,7 +89,10 @@ const result = computed(() => {
 const statusText = computed(() => {
   const current = result.value
   if (!current) return ''
-  if (current.check === 'failed') return `${current.findings.length} ${t('drawing.checkFailed')}`
+  if (current.check === 'failed') {
+    const confirmed = current.findings.every(({ status }) => status === 'confirmed')
+    return `${current.findings.length} ${t(confirmed ? 'drawing.findingsConfirmed' : 'drawing.checkFailed')}`
+  }
   return t(`drawing.check.${current.check}`)
 })
 const statusClass = computed(() => (result.value?.check === 'passed' ? 'text-teal-700' : 'text-slate-700'))
