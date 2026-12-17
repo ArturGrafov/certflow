@@ -115,6 +115,10 @@ export interface DrawingRevision {
   readonly title: Localized
   /** Illustrative date in the title block, ISO `YYYY-MM-DD`. */
   readonly date: string
+  /** Scale as printed in the title block and view captions, e.g. "1:50". The sheet's layout is drawn at 1:50. */
+  readonly scale: string
+  /** Paper format as printed in the title block, e.g. "A3". The sheet is 420×297 mm. */
+  readonly format: string
   readonly design: DrawingDesign
   /** Design values printed beside the views that the drawing does not dimension. */
   readonly notes: readonly DrawingNote[]

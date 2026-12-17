@@ -12,7 +12,7 @@
     <rect x="10" y="10" width="400" height="277" fill="#ffffff" stroke="#222222" stroke-width="0.8" />
 
     <!-- Elevation: storage levels, uprights and in-rack sprinklers on their branch lines. -->
-    <text x="30" y="24" font-size="5" font-weight="600" fill="#222222">{{ t('drawing.elevation') }}</text>
+    <text x="30" y="24" font-size="5" font-weight="600" fill="#222222">{{ t('drawing.elevation') }}, {{ t('drawing.scaleCaption') }} {{ revision.scale }}</text>
     <g stroke="#222222" fill="none">
       <line :x1="rackX0 - 8" :y1="floorY" :x2="rackX1 + 8" :y2="floorY" stroke-width="0.8" />
       <line v-for="y in beamYs" :key="`beam-${y}`" :x1="rackX0" :y1="y" :x2="rackX1" :y2="y" stroke-width="0.6" />
@@ -51,7 +51,7 @@
     </text>
 
     <!-- Plan: the double rack's two rows, the longitudinal aisle between them, a cross aisle, and its branch lines. -->
-    <text x="30" y="188" font-size="5" font-weight="600" fill="#222222">{{ t('drawing.plan') }}</text>
+    <text x="30" y="188" font-size="5" font-weight="600" fill="#222222">{{ t('drawing.plan') }}, {{ t('drawing.scaleCaption') }} {{ revision.scale }}</text>
     <g fill="#f2f2f2" stroke="#222222" stroke-width="0.6">
       <template v-for="[x0, x1] in sections" :key="`section-${x0}`">
         <rect :x="x0" :y="planRow1Y" :width="x1 - x0" :height="rowDepth" />
@@ -105,8 +105,8 @@
         <text x="262" y="267.5">{{ revision.drawingNumber }}</text>
         <text x="332" y="267.5" font-weight="600" data-testid="drawing-revision">{{ revision.revision }}</text>
         <text x="367" y="267.5">{{ date(revision.date) }}</text>
-        <text x="262" y="278.5">1:50</text>
-        <text x="332" y="278.5">A3</text>
+        <text x="262" y="278.5">{{ revision.scale }}</text>
+        <text x="332" y="278.5">{{ revision.format }}</text>
       </g>
     </g>
 

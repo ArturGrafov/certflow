@@ -6,6 +6,7 @@ import {
   currentStep,
   deleteCatalogNode,
   jumpTo,
+  catalogEntries,
   catalogMenuTypes,
   narration,
   next,
@@ -13,6 +14,7 @@ import {
   reset,
   settle,
   startDemo,
+  stepStatuses,
   timelineRows,
   workflowConnections,
   workflowNodes,
@@ -104,7 +106,8 @@ describe('Node Catalog', () => {
 
     await next(page, 17 + 3 - 1)
 
-    expect(currentStep(page)).toBe(17 + 3)
+    expect(currentStep(page)).toBe(17)
+    expect(page.get('[data-testid="step-counter"]').text()).toContain('17 / 17')
     await openTab(page, 'timeline')
     const titles = timelineRows(page).map((row) => row.text)
     expect(titles.filter((text) => text.includes('Kundenportal benachrichtigen'))).toHaveLength(1)
@@ -163,23 +166,51 @@ describe('Node Catalog', () => {
     const mail = await addCatalogNode(page, 'order->submitDrawing', 'sendMail')
 
     expect(narration(page)).toBe(stepSix)
-    expect(currentStep(page)).toBe(7)
+    expect(currentStep(page)).toBe(6)
+    expect(page.get('[data-testid="step-counter"]').text()).toContain('6 / 17')
+    expect(stepStatuses(page)).toEqual([...Array(5).fill('done'), 'current', ...Array(11).fill('upcoming')])
+    expect(catalogEntries(page)).toEqual([])
     await openTab(page, 'timeline')
     expect(timelineRows(page)).toHaveLength(6)
     expect(timelineRows(page).some((row) => row.text.includes('Mail senden'))).toBe(false)
     expect(workflowNodes(page).find((node) => node.id === mail)?.status).toBe('upcoming')
 
     await next(page)
+    expect(currentStep(page)).toBe(7)
+    expect(catalogEntries(page)).toEqual([])
     await openTab(page, 'timeline')
     expect(timelineRows(page).some((row) => row.text.includes('Mail senden'))).toBe(false)
 
     await jumpTo(page, 3)
+    expect(catalogEntries(page)).toEqual([{ title: '✉ Mail senden', status: 'upcoming' }])
+    await next(page)
+    expect(narration(page)).toContain('Mail an Nordhafen')
+    expect(catalogEntries(page)).toEqual([{ title: '✉ Mail senden', status: 'current' }])
+    await next(page)
+    await openTab(page, 'timeline')
+    expect(timelineRows(page).map((row) => row.text.includes('Mail senden'))).toEqual([false, false, false, true, false])
+    expect(timelineRows(page).some((row) => row.skipped)).toBe(false)
+  })
+
+  it('Back onto a Catalog Node added behind goes past it, so it runs on the next Next, not retroactively', async () => {
+    const { page } = mountApp()
+    await startDemo(page)
+    await next(page, 3)
+    await addCatalogNode(page, 'order->submitDrawing', 'sendMail')
+    expect(currentStep(page)).toBe(4)
+
+    await back(page)
+
+    expect(currentStep(page)).toBe(3)
+    expect(narration(page)).not.toContain('Mail an Nordhafen')
+    await openTab(page, 'timeline')
+    expect(timelineRows(page)).toHaveLength(3)
+    expect(catalogEntries(page)).toEqual([{ title: '✉ Mail senden', status: 'upcoming' }])
     await next(page)
     expect(narration(page)).toContain('Mail an Nordhafen')
     await next(page)
     await openTab(page, 'timeline')
     expect(timelineRows(page).map((row) => row.text.includes('Mail senden'))).toEqual([false, false, false, true, false])
-    expect(timelineRows(page).some((row) => row.skipped)).toBe(false)
   })
 
   it('marks a Catalog Node the presenter jumped over as skipped, like a script step', async () => {
@@ -188,7 +219,7 @@ describe('Node Catalog', () => {
     await settle()
     await addCatalogNode(page, 'enquiry->preliminaryMeeting', 'sendMail')
 
-    await jumpTo(page, 4)
+    await jumpTo(page, 3)
 
     await openTab(page, 'timeline')
     expect(timelineRows(page).map((row) => ({ mail: row.text.includes('Mail senden'), skipped: row.skipped }))).toEqual([

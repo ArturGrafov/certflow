@@ -26,7 +26,7 @@ export function narration(page: Page): string {
   return page.get('[data-testid="narration-text"]').text()
 }
 
-/** The "step N of 17" counter, as N. */
+/** The "step N of 17" counter, as N (on a Catalog Node stop, the script step before it). */
 export function currentStep(page: Page): number {
   return Number(page.get('[data-testid="step-counter"]').attributes('data-step'))
 }
@@ -35,7 +35,7 @@ export async function settle(): Promise<void> {
   await nextTick()
 }
 
-/** Clicks the step indicator's entry for step `n` (1-based). */
+/** Clicks the step indicator's entry for script step `n` (1-based; Catalog Node stops are not numbered). */
 export async function jumpTo(page: Page, n: number): Promise<void> {
   await page.get(`[data-testid="step-indicator"] [data-step="${n}"]`).trigger('click')
 }
@@ -46,6 +46,21 @@ export function stepStatuses(page: Page): string[] {
     .get('[data-testid="step-indicator"]')
     .findAll('[data-step]')
     .map((entry) => entry.attributes('data-status') ?? '')
+}
+
+/** The step indicator's unnumbered Catalog Node entries, in order, with their title and status. */
+export function catalogEntries(page: Page): { title: string; status: string }[] {
+  return page
+    .get('[data-testid="step-indicator"]')
+    .findAll('[data-catalog-stop]')
+    .map((entry) => ({ title: entry.attributes('title') ?? '', status: entry.attributes('data-status') ?? '' }))
+}
+
+/** Clicks the step indicator's `index`th (0-based) unnumbered Catalog Node entry. */
+export async function jumpToCatalogStop(page: Page, index: number): Promise<void> {
+  const entry = page.get('[data-testid="step-indicator"]').findAll('[data-catalog-stop]')[index]
+  if (!entry) throw new Error(`No Catalog Node entry ${index} in the step indicator`)
+  await entry.trigger('click')
 }
 
 /** Opens a project panel tab. */

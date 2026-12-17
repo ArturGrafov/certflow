@@ -1,23 +1,25 @@
 <template>
-  <ol class="flex flex-wrap gap-1" data-testid="step-indicator" :aria-label="t('narration.steps')">
-    <li v-for="(entry, index) in state.steps" :key="entry.playbackStep.key">
+  <ol class="flex flex-wrap items-center gap-1" data-testid="step-indicator" :aria-label="t('narration.steps')">
+    <li v-for="entry in state.steps" :key="entry.playbackStep.key">
       <button
         type="button"
-        class="h-7 w-7 rounded-full border text-xs font-medium"
-        :class="styles[entry.status]"
-        :data-step="index + 1"
+        class="rounded-full border text-xs font-medium"
+        :class="[styles[entry.status], entry.number === undefined ? 'h-6 w-6' : 'h-7 w-7']"
+        :data-step="entry.number"
+        :data-catalog-stop="entry.playbackStep.kind === 'catalog' ? '' : undefined"
         :data-status="entry.status"
         :aria-current="entry.status === 'current' ? 'step' : undefined"
         :title="stepText(entry.playbackStep).title"
-        @click="jumpTo(index)"
+        @click="jumpTo(entry.position)"
       >
-        {{ index + 1 }}
+        {{ entry.playbackStep.kind === 'catalog' ? catalogType(entry.playbackStep.node.type).icon : entry.number }}
       </button>
     </li>
   </ol>
 </template>
 
 <script setup lang="ts">
+import { catalogType } from '../catalog/nodeCatalog'
 import { useI18n } from '../i18n/i18n'
 import type { StepStatus } from '../playback/playback'
 import { usePlayback } from '../playback/usePlayback'

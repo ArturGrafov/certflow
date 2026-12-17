@@ -110,6 +110,9 @@ export function jumpTo(playback: Playback, position: number): Playback {
 function moveTo(playback: Playback, position: number): Playback {
   const target = playback.sequence[position]
   if (!target) return playback
+  // A stop added behind has not happened, so nothing lands on it: Back goes past it
+  // and it happens when the project reaches it again.
+  if (playback.addedBehind.has(target.key)) return moveTo(playback, position - 1)
   // Going back past a stop added behind lets it happen when the project crosses it again.
   const addedBehind = new Set(
     [...playback.addedBehind].filter((key) => playback.sequence.findIndex((step) => step.key === key) < position),
@@ -136,11 +139,27 @@ export interface DrawingState {
 /** The project as it stands at the current position. Views read only this. */
 export interface ProjectState {
   readonly current: PlaybackStep
-  /** 1-based number of the current step, and the sequence's length. */
+  /**
+   * The script step's number (1-based, as in the Scenario) of the current step,
+   * or, on a Catalog Node stop, of the script step before it; and the number of
+   * script steps. Catalog Node stops are not numbered.
+   */
   readonly stepNumber: number
   readonly stepCount: number
-  /** Every step of the sequence with where it stands relative to the position. */
-  readonly steps: readonly { readonly playbackStep: PlaybackStep; readonly status: StepStatus }[]
+  /** Whether the presenter stands on the first step, so Back has nowhere to go. */
+  readonly atStart: boolean
+  /**
+   * Every step of the sequence with where it stands relative to the position, its
+   * 0-based `position` in the sequence and, for script steps, its `number`.
+   * Stops added behind are left out: they have not happened and cannot be stood
+   * on until the presenter goes back past them.
+   */
+  readonly steps: readonly {
+    readonly playbackStep: PlaybackStep
+    readonly status: StepStatus
+    readonly position: number
+    readonly number?: number
+  }[]
   /** Every step up to and including the current one; `skipped` if the presenter jumped over it. */
   readonly timeline: readonly { readonly playbackStep: PlaybackStep; readonly skipped: boolean }[]
   /** Every Task opened so far, in the order opened. */
@@ -218,14 +237,21 @@ export function derive(scenario: Scenario, playback: Playback): ProjectState {
     }
   }
 
+  const scriptNumber = (step: PlaybackStep) => (step.kind === 'script' ? scenario.steps.indexOf(step.step) + 1 : undefined)
+  const steps = playback.sequence
+    .map((playbackStep, index): ProjectState['steps'][number] => ({
+      playbackStep,
+      position: index,
+      status: index < playback.position ? 'done' : index === playback.position ? 'current' : 'upcoming',
+      number: scriptNumber(playbackStep),
+    }))
+    .filter(({ playbackStep }) => !playback.addedBehind.has(playbackStep.key))
   return {
     current,
-    stepNumber: playback.position + 1,
-    stepCount: playback.sequence.length,
-    steps: playback.sequence.map((playbackStep, index) => ({
-      playbackStep,
-      status: index < playback.position ? 'done' : index === playback.position ? 'current' : 'upcoming',
-    })),
+    stepNumber: happened.reduce((number, step) => scriptNumber(step) ?? number, 0),
+    stepCount: scenario.steps.length,
+    atStart: playback.position === 0,
+    steps,
     timeline: happened.map((playbackStep) => ({ playbackStep, skipped: !playback.visited.has(playbackStep.key) })),
     tasks: [...taskStatus].map(([taskId, status]) => ({ task: findById(scenario.tasks, taskId, 'Task'), status })),
     drawings: [...drawings.values()],

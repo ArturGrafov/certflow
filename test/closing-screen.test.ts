@@ -36,6 +36,21 @@ describe('Closing screen', () => {
     expect(taskRows(page)).toEqual(tasks)
   })
 
+  it('Next after Back to app on the last step opens the closing screen again', async () => {
+    const { page } = mountApp()
+    await startDemo(page)
+    await jumpTo(page, 17)
+    await next(page)
+    await page.get('[data-testid="back-to-app"]').trigger('click')
+    expect(page.find(closing).exists()).toBe(false)
+
+    await next(page)
+
+    expect(page.find(closing).exists()).toBe(true)
+    await page.get('[data-testid="back-to-app"]').trigger('click')
+    expect(currentStep(page)).toBe(17)
+  })
+
   it('Restart demo works like Reset: step 1, nothing done, and Next moves on normally', async () => {
     const { page } = mountApp()
     await startDemo(page)
@@ -82,13 +97,28 @@ describe('Closing screen', () => {
     expect(page.get('[data-testid="figures-illustrative"]').text()).toContain('Illustrative')
   })
 
+  it('does not count a send-mail Catalog Node the presenter jumped over as a message sent', async () => {
+    const { page } = mountApp()
+    await startDemo(page)
+    await settle()
+    await addCatalogNode(page, 'order->submitDrawing', 'sendMail')
+    await addCatalogNode(page, 'loop', 'sendMail')
+    await next(page, 3)
+    expect(narration(page)).toContain('Mail an Nordhafen')
+
+    await jumpTo(page, 17)
+    await next(page)
+
+    expect(closingFigures(page).messagesSent).toBe('1')
+  })
+
   it('lists the audit trail: every step and Catalog Node run in order, with skipped steps marked', async () => {
     const { page } = mountApp()
     await startDemo(page)
     await settle()
     await addCatalogNode(page, 'loop', 'sendMail')
     await next(page, 3)
-    await jumpTo(page, 18)
+    await jumpTo(page, 17)
 
     await next(page)
 

@@ -35,7 +35,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import DrawingTab from '../drawing/DrawingTab.vue'
-import { checkedRevision, useDrawingCheckRun } from '../drawing/drawingCheckRun'
+import { onArrivingAtStep, useDrawingCheckRun } from '../drawing/drawingCheckRun'
 import { useI18n } from '../i18n/i18n'
 import { usePlayback } from '../playback/usePlayback'
 import DocumentsTab from './DocumentsTab.vue'
@@ -70,12 +70,7 @@ function showFinding(findingId: string) {
 }
 
 // A running Drawing Check is the visual focus: bring its drawing to the front.
-// Keyed on the step, so a recomputed sequence (Catalog Nodes added or removed) does not count as arriving.
-watch(
-  () => state.value.current.key,
-  () => {
-    if (checkedRevision(state.value.current)) tab.value = 'drawing'
-  },
-  { immediate: true },
-)
+onArrivingAtStep((checkedRevisionId) => {
+  if (checkedRevisionId) tab.value = 'drawing'
+})
 </script>

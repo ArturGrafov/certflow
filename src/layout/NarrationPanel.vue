@@ -18,7 +18,7 @@
       <p class="mt-2 text-sm leading-relaxed" data-testid="narration-text">{{ step.narration }}</p>
     </div>
     <div class="flex gap-2">
-      <button type="button" :class="secondary" data-testid="back" :disabled="state.stepNumber === 1" @click="back()">
+      <button type="button" :class="secondary" data-testid="back" :disabled="state.atStart" @click="back()">
         {{ t('narration.back') }}
       </button>
       <button type="button" class="rounded-md bg-teal-700 px-4 py-1.5 text-sm font-medium text-white hover:bg-teal-800" data-testid="next" @click="next()">

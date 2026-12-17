@@ -104,7 +104,6 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from '../i18n/i18n'
 import { usePlayback } from '../playback/usePlayback'
-import type { DrawingCheckStatus, FindingStatus } from '../playback/playback'
 import type { DrawingCheckRun } from './drawingCheckRun'
 import DrawingSheet from './DrawingSheet.vue'
 
@@ -122,23 +121,10 @@ const shown = computed(
 )
 const checking = computed(() => shown.value !== undefined && props.run.running.value === shown.value.revision.id)
 
-/**
- * The shown revision's Findings and check status: playback's derived state,
- * except on the step where its check runs, where the port's returned result
- * stands in until playback's next step records it.
- */
-const result = computed(() => {
-  const drawing = shown.value
-  if (!drawing) return undefined
-  const returned = props.run.returned.value
-  if (drawing.check === 'running' && returned?.revisionId === drawing.revision.id) {
-    return {
-      check: (returned.findings.length > 0 ? 'failed' : 'passed') as DrawingCheckStatus,
-      findings: returned.findings.map((finding) => ({ finding, status: 'proposed' as FindingStatus })),
-    }
-  }
-  return { check: drawing.check, findings: drawing.findings }
-})
+/** The shown revision's Findings and check status, as playback derives them. */
+const result = computed(() => shown.value && { check: shown.value.check, findings: shown.value.findings })
+/** On the step where the check runs, the port has returned but playback proposes the Findings only on the next step. */
+const returned = computed(() => result.value?.check === 'running' && props.run.returned.value === shown.value?.revision.id)
 
 const sheetFindings = computed(() => (checking.value ? [] : (result.value?.findings ?? [])))
 const enlarged = ref(false)
@@ -151,6 +137,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
 const statusText = computed(() => {
   const current = result.value
   if (!current) return ''
+  if (returned.value) return t('drawing.checkReturned')
   if (current.check === 'failed') {
     const confirmed = current.findings.every(({ status }) => status === 'confirmed')
     return `${current.findings.length} ${t(confirmed ? 'drawing.findingsConfirmed' : 'drawing.checkFailed')}`
