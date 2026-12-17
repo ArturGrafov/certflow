@@ -50,8 +50,8 @@ describe('Timeline tab', () => {
   it('stops marking a skipped step once the presenter lands on it, and Reset forgets the skips', async () => {
     const { page } = mountApp()
     await startDemo(page)
-    await openTab(page, 'timeline')
     await jumpTo(page, 5)
+    await openTab(page, 'timeline')
 
     await back(page)
 
@@ -59,6 +59,7 @@ describe('Timeline tab', () => {
 
     await reset(page)
     await next(page, 4)
+    await openTab(page, 'timeline')
 
     expect(timelineRows(page).some((row) => row.skipped)).toBe(false)
   })

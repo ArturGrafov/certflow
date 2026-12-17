@@ -84,14 +84,40 @@ export interface Finding {
   readonly at: { readonly x: number; readonly y: number }
 }
 
+/**
+ * The design values a drawing is drawn from. The sheet is 420×297 (A3
+ * landscape, mm) at scale 1:50; Finding coordinates are in the same units.
+ */
+export interface DrawingDesign {
+  /** Distance between in-rack sprinklers along a branch line, in metres. */
+  readonly sprinklerSpacingM: number
+  /** Whether a second sprinkler sits at every upright and cross aisle. */
+  readonly doubledAtUprights: boolean
+  /** Branch lines in the double rack. */
+  readonly branchLines: number
+  /** Vertical distance between storage levels, in metres. */
+  readonly levelSpacingM: number
+}
+
+/** One labelled design value in the drawing's notes, e.g. "Sprinkler: K80". */
+export interface DrawingNote {
+  readonly label: Localized
+  readonly value: Localized
+}
+
 /** One submitted version of the technical drawing, with the Findings its Drawing Check proposes. */
 export interface DrawingRevision {
   readonly id: string
   /** As printed in the title block, e.g. "A". */
   readonly revision: string
   readonly drawingNumber: string
+  /** What the drawing shows, as printed in the title block. */
+  readonly title: Localized
   /** Illustrative date in the title block, ISO `YYYY-MM-DD`. */
   readonly date: string
+  readonly design: DrawingDesign
+  /** Design values printed beside the views that the drawing does not dimension. */
+  readonly notes: readonly DrawingNote[]
   /** Empty for a revision that passes. */
   readonly findings: readonly Finding[]
 }
@@ -144,6 +170,8 @@ export interface ProjectDocument {
 
 export interface Scenario {
   readonly actors: Readonly<Record<ActorId, Actor>>
+  /** The (fictional) product or protection concept being certified. */
+  readonly product: string
   /** In their fixed order. */
   readonly phases: readonly Phase[]
   readonly subflow: Subflow

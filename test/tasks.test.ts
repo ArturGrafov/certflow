@@ -41,9 +41,9 @@ describe('Tasks tab', () => {
   it('has every Task done once the Certificate is issued', async () => {
     const { page } = mountApp()
     await startDemo(page)
-    await openTab(page, 'tasks')
 
     await next(page, 16)
+    await openTab(page, 'tasks')
 
     expect(taskRows(page).length).toBeGreaterThan(5)
     expect(taskRows(page).filter((row) => row.includes('offen'))).toEqual([])

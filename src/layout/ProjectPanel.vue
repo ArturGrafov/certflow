@@ -19,21 +19,60 @@
       </div>
     </div>
     <div class="min-h-0 flex-1 overflow-auto">
-      <TasksTab v-if="tab === 'tasks'" />
+      <TasksTab v-if="tab === 'tasks'" @select-finding="showFinding" />
       <TimelineTab v-else-if="tab === 'timeline'" />
+      <DrawingTab
+        v-else-if="tab === 'drawing'"
+        v-model:revision-id="shownRevisionId"
+        v-model:highlighted="highlightedFinding"
+        :run="run"
+      />
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
+import DrawingTab from '../drawing/DrawingTab.vue'
+import { checkedRevision, useDrawingCheckRun } from '../drawing/drawingCheckRun'
 import { useI18n } from '../i18n/i18n'
+import { usePlayback } from '../playback/usePlayback'
 import TasksTab from './TasksTab.vue'
 import TimelineTab from './TimelineTab.vue'
 
-const tabs = ['tasks', 'timeline'] as const
+const tabs = ['tasks', 'timeline', 'drawing'] as const
 type Tab = (typeof tabs)[number]
 
 const { t } = useI18n()
 const tab = ref<Tab>('tasks')
+const { state } = usePlayback()
+const run = useDrawingCheckRun()
+
+// Which revision the Drawing tab shows (null: the latest) and which Finding stands out there.
+const shownRevisionId = ref<string | null>(null)
+const highlightedFinding = ref<string | null>(null)
+watch(
+  () => state.value.drawings.length,
+  () => {
+    shownRevisionId.value = null
+    highlightedFinding.value = null
+  },
+)
+
+/** Shows a Finding's marker, highlighted on the revision it was found in. */
+function showFinding(findingId: string) {
+  const revision = state.value.drawings.find((drawing) => drawing.revision.findings.some((finding) => finding.id === findingId))
+  shownRevisionId.value = revision?.revision.id ?? null
+  highlightedFinding.value = findingId
+  tab.value = 'drawing'
+}
+
+// A running Drawing Check is the visual focus: bring its drawing to the front.
+watch(
+  () => state.value.current,
+  (current) => {
+    if (checkedRevision(current)) tab.value = 'drawing'
+  },
+  { immediate: true },
+)
 </script>

@@ -48,8 +48,8 @@ export function stepStatuses(page: Page): string[] {
     .map((entry) => entry.attributes('data-status') ?? '')
 }
 
-/** Opens a project panel tab: tasks or timeline. */
-export async function openTab(page: Page, tab: 'tasks' | 'timeline'): Promise<void> {
+/** Opens a project panel tab. */
+export async function openTab(page: Page, tab: 'tasks' | 'timeline' | 'drawing'): Promise<void> {
   await page.get(`[data-testid="tab-${tab}"]`).trigger('click')
 }
 
