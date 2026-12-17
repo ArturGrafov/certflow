@@ -1,5 +1,5 @@
 <template>
-  <VueFlow class="h-full w-full" :nodes="nodes" :edges="edges" fit-view-on-init>
+  <VueFlow class="h-full w-full" :nodes="nodes" :edges="edges" fit-view-on-init @node-drag-stop="onDragStop">
     <template #node-process="{ id, data }">
       <ProcessNodeView :id="id" :data="data" />
     </template>
@@ -10,7 +10,7 @@
 </template>
 
 <script setup lang="ts">
-import { MarkerType, VueFlow, type Edge, type Node } from '@vue-flow/core'
+import { MarkerType, VueFlow, type Edge, type Node, type NodeDragEvent } from '@vue-flow/core'
 import '@vue-flow/core/dist/style.css'
 import { computed } from 'vue'
 import { usePlayback } from '../playback/usePlayback'
@@ -19,7 +19,6 @@ import ProcessNodeView from './ProcessNodeView.vue'
 import {
   buildWorkflow,
   connectionSides,
-  initialLayout,
   nodeStatuses,
   processNodeSize,
   takenConnections,
@@ -27,9 +26,8 @@ import {
   type ProcessNodeData,
 } from './workflow'
 
-const { scenario, state } = usePlayback()
+const { scenario, state, layout, moveNode } = usePlayback()
 const workflow = buildWorkflow(scenario)
-const layout = initialLayout(scenario)
 
 const statuses = computed(() => nodeStatuses(workflow, state.value))
 const taken = computed(() => takenConnections(workflow, state.value))
@@ -40,7 +38,7 @@ const nodes = computed<Node<ProcessNodeData>[]>(() =>
     return {
       id: node.id,
       type: node.kind,
-      position: { ...layout[node.id]! },
+      position: { ...layout.value[node.id]! },
       parentNode: node.parentId,
       // A Process Node can be moved but never removed: the Certification Project depends on it.
       deletable: false,
@@ -52,7 +50,7 @@ const nodes = computed<Node<ProcessNodeData>[]>(() =>
 
 const edges = computed<Edge<ConnectionData>[]>(() =>
   workflow.connections.map((connection) => {
-    const sides = connectionSides(workflow, layout, connection)
+    const sides = connectionSides(workflow, layout.value, connection)
     return {
       id: connection.id,
       type: 'connection',
@@ -68,4 +66,8 @@ const edges = computed<Edge<ConnectionData>[]>(() =>
     }
   }),
 )
+
+function onDragStop({ nodes: dragged }: NodeDragEvent) {
+  for (const node of dragged) moveNode(node.id, node.position)
+}
 </script>
