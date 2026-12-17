@@ -4,6 +4,7 @@ import {
   addCatalogNode,
   back,
   currentStep,
+  jumpTo,
   catalogMenuTypes,
   narration,
   next,
@@ -149,5 +150,50 @@ describe('Node Catalog', () => {
     expect(workflowNodes(page).find((node) => node.id === script)?.status).toBe('done')
     await openTab(page, 'timeline')
     expect(timelineRows(page).some((row) => row.text.includes('Skript'))).toBe(false)
+  })
+
+  it('never runs a Catalog Node added behind the current step, until the presenter goes back past it', async () => {
+    const { page } = mountApp()
+    await startDemo(page)
+    await next(page, 5)
+    const stepSix = narration(page)
+
+    const mail = await addCatalogNode(page, 'order->submitDrawing', 'sendMail')
+
+    expect(narration(page)).toBe(stepSix)
+    expect(currentStep(page)).toBe(7)
+    await openTab(page, 'timeline')
+    expect(timelineRows(page)).toHaveLength(6)
+    expect(timelineRows(page).some((row) => row.text.includes('Mail senden'))).toBe(false)
+    expect(workflowNodes(page).find((node) => node.id === mail)?.status).toBe('upcoming')
+
+    await next(page)
+    await openTab(page, 'timeline')
+    expect(timelineRows(page).some((row) => row.text.includes('Mail senden'))).toBe(false)
+
+    await jumpTo(page, 3)
+    await next(page)
+    expect(narration(page)).toContain('Mail an Nordhafen')
+    await next(page)
+    await openTab(page, 'timeline')
+    expect(timelineRows(page).map((row) => row.text.includes('Mail senden'))).toEqual([false, false, false, true, false])
+    expect(timelineRows(page).some((row) => row.skipped)).toBe(false)
+  })
+
+  it('marks a Catalog Node the presenter jumped over as skipped, like a script step', async () => {
+    const { page } = mountApp()
+    await startDemo(page)
+    await settle()
+    await addCatalogNode(page, 'enquiry->preliminaryMeeting', 'sendMail')
+
+    await jumpTo(page, 4)
+
+    await openTab(page, 'timeline')
+    expect(timelineRows(page).map((row) => ({ mail: row.text.includes('Mail senden'), skipped: row.skipped }))).toEqual([
+      { mail: false, skipped: false },
+      { mail: true, skipped: true },
+      { mail: false, skipped: true },
+      { mail: false, skipped: false },
+    ])
   })
 })
