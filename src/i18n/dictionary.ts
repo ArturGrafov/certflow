@@ -16,6 +16,10 @@ export const de = {
   'area.narration': 'Was gerade passiert ist',
   'area.project': 'Projekt',
   'lang.label': 'Sprache',
+  'footer.disclaimer':
+    'Inoffizielle Demo, kein echtes System und keine echten Vorgänge. Kunde, Planer und Produkt sind fiktiv.',
+  'footer.sourceIntro': 'Die Anforderungen stammen aus dem veröffentlichten',
+  'footer.sourceTitle': 'SSI Flexi Shuttle Sprinklerschutzkonzept (VdS 3115, VdS CEA 4001)',
   'lang.de': 'DE',
   'lang.en': 'EN',
 } as const
@@ -36,6 +40,10 @@ export const en: Dictionary = {
   'area.narration': 'What just happened',
   'area.project': 'Project',
   'lang.label': 'Language',
+  'footer.disclaimer':
+    'Unofficial demo, not a real system and no real records. The customer, planner and product are fictional.',
+  'footer.sourceIntro': 'The requirements come from the published',
+  'footer.sourceTitle': 'SSI Flexi Shuttle sprinkler protection concept (VdS 3115, VdS CEA 4001)',
   'lang.de': 'DE',
   'lang.en': 'EN',
 }

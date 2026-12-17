@@ -20,6 +20,7 @@
         </div>
       </template>
     </main>
+    <PageFooter />
   </div>
 </template>
 
@@ -28,6 +29,7 @@ import { ref } from 'vue'
 import { provideI18n } from './i18n/i18n'
 import LandingOverlay from './layout/LandingOverlay.vue'
 import LanguageToggle from './layout/LanguageToggle.vue'
+import PageFooter from './layout/PageFooter.vue'
 
 const { t } = provideI18n()
 const started = ref(false)
