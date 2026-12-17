@@ -1,0 +1,15 @@
+node_modules/
+dist/
+coverage/
+.env.local
+.DS_Store
+
+# Specs and tickets are part of this repo's visible history,
+# re-included over the workspace-wide ignore in ~/.config/git/code-ignore.
+!.scratch/
+!.scratch/**
+
+# Agent worktrees
+.claude/worktrees/
+test-results/
+playwright-report/
