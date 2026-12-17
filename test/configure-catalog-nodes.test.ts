@@ -133,4 +133,29 @@ describe('Configuring Catalog Nodes', () => {
     await next(page, 3)
     expect(narration(page)).toBe('✉ Mail an Nordhafen Intralogistik GmbH gesendet: Statusmeldung zu Ihrem Verfahren')
   })
+
+  it('labels the panel in English and German, prefilling defaults in the current language and keeping entered values as typed', async () => {
+    const { page } = mountApp({ lang: 'en' })
+    await startDemo(page)
+    await settle()
+    const mail = await addCatalogNode(page, 'order->submitDrawing', 'sendMail')
+    await selectNode(page, mail)
+    expect(page.get('[data-testid="node-panel"]').attributes('aria-label')).toBe('Edit node')
+    expect(nodePanel(page)).toEqual([
+      { label: 'Label', value: 'Send mail' },
+      { label: 'Recipient', value: 'Nordhafen Intralogistik GmbH' },
+      { label: 'Subject', value: 'Status update on your project' },
+    ])
+    await editNodeField(page, 'Subject', 'Reminder test planning')
+
+    await page.get('[data-testid="lang-de"]').trigger('click')
+    await settle()
+
+    expect(page.get('[data-testid="node-panel"]').attributes('aria-label')).toBe('Knoten bearbeiten')
+    expect(nodePanel(page)).toEqual([
+      { label: 'Bezeichnung', value: 'Mail senden' },
+      { label: 'Empfänger', value: 'Nordhafen Intralogistik GmbH' },
+      { label: 'Betreff', value: 'Reminder test planning' },
+    ])
+  })
 })
