@@ -2,12 +2,13 @@
   <!-- Grayscale only: red belongs to Finding markers, which are drawn last. -->
   <svg
     viewBox="0 0 420 297"
-    class="h-auto w-full bg-white shadow-md"
+    class="h-full w-full drop-shadow-md"
     font-family="ui-sans-serif, system-ui, sans-serif"
     role="img"
     :aria-label="`${scenario.product} ${revision.drawingNumber} ${t('drawing.revision')} ${revision.revision}`"
     data-testid="drawing-sheet"
   >
+    <rect x="0" y="0" width="420" height="297" fill="#ffffff" />
     <rect x="10" y="10" width="400" height="277" fill="#ffffff" stroke="#222222" stroke-width="0.8" />
 
     <!-- Elevation: storage levels, uprights and in-rack sprinklers on their branch lines. -->

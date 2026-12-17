@@ -2,8 +2,17 @@
   <div class="flex h-full min-h-0 gap-3 text-sm">
     <p v-if="!shown" class="text-slate-500" data-testid="drawing-empty">{{ t('drawing.empty') }}</p>
     <template v-else>
-      <div class="relative min-w-0 flex-1 overflow-auto bg-slate-200 p-3">
-        <DrawingSheet :revision="shown.revision" :findings="checking ? [] : (result?.findings ?? [])" :highlighted="highlighted" />
+      <div class="relative min-h-0 min-w-0 flex-1 bg-slate-200 p-2">
+        <DrawingSheet :revision="shown.revision" :findings="sheetFindings" :highlighted="highlighted" />
+        <button
+          v-if="!checking"
+          type="button"
+          class="absolute right-3 top-3 rounded-md border border-slate-300 bg-white px-2 py-0.5 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-100"
+          data-testid="drawing-enlarge"
+          @click="enlarged = true"
+        >
+          {{ t('drawing.enlarge') }}
+        </button>
         <div
           v-if="checking"
           class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-white/70 backdrop-blur-[1px]"
@@ -68,12 +77,31 @@
           </li>
         </ol>
       </aside>
+      <div
+        v-if="enlarged"
+        role="dialog"
+        aria-modal="true"
+        class="fixed inset-0 z-50 flex flex-col gap-3 bg-slate-900/80 p-6"
+        data-testid="drawing-enlarged"
+      >
+        <button
+          type="button"
+          class="self-end rounded-md bg-white px-3 py-1 text-sm font-medium text-slate-800 hover:bg-slate-100"
+          data-testid="drawing-close"
+          @click="enlarged = false"
+        >
+          {{ t('drawing.close') }}
+        </button>
+        <div class="min-h-0 flex-1">
+          <DrawingSheet :revision="shown.revision" :findings="sheetFindings" :highlighted="highlighted" />
+        </div>
+      </div>
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from '../i18n/i18n'
 import { usePlayback } from '../playback/usePlayback'
 import type { DrawingCheckStatus, FindingStatus } from '../playback/playback'
@@ -111,6 +139,14 @@ const result = computed(() => {
   }
   return { check: drawing.check, findings: drawing.findings }
 })
+
+const sheetFindings = computed(() => (checking.value ? [] : (result.value?.findings ?? [])))
+const enlarged = ref(false)
+const closeOnEscape = (event: KeyboardEvent) => {
+  if (event.key === 'Escape') enlarged.value = false
+}
+onMounted(() => window.addEventListener('keydown', closeOnEscape))
+onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
 
 const statusText = computed(() => {
   const current = result.value

@@ -60,4 +60,20 @@ describe('Drawing tab', () => {
     expect(sheetColours(page).length).toBeGreaterThan(0)
     expect(sheetColours(page).filter((colour) => !isGrayscale(colour))).toEqual([])
   })
+
+  it('enlarges the drawing page over the whole screen and closes it again', async () => {
+    const { page } = mountApp()
+    await startDemo(page)
+    await jumpTo(page, 6)
+    await openTab(page, 'drawing')
+
+    await page.get('[data-testid="drawing-enlarge"]').trigger('click')
+
+    const dialog = page.get('[data-testid="drawing-enlarged"]')
+    expect(dialog.findAll('[data-testid="finding-marker"]')).toHaveLength(3)
+
+    await dialog.get('[data-testid="drawing-close"]').trigger('click')
+
+    expect(page.find('[data-testid="drawing-enlarged"]').exists()).toBe(false)
+  })
 })
