@@ -1,6 +1,6 @@
 <template>
   <div ref="frame" class="relative h-full w-full">
-    <VueFlow class="h-full w-full" :nodes="nodes" :edges="edges" fit-view-on-init @node-drag-stop="onDragStop">
+    <VueFlow class="h-full w-full" :nodes="nodes" :edges="edges" fit-view-on-init @node-drag-stop="onDragStop" @nodes-change="onNodesChange">
       <template #node-process="{ id, data }">
         <ProcessNodeView :id="id" :data="data" />
       </template>
@@ -25,7 +25,7 @@
 
 <script setup lang="ts">
 import { Background } from '@vue-flow/background'
-import { MarkerType, VueFlow, type Edge, type Node, type NodeDragEvent } from '@vue-flow/core'
+import { MarkerType, VueFlow, type Edge, type Node, type NodeChange, type NodeDragEvent } from '@vue-flow/core'
 import '@vue-flow/core/dist/style.css'
 import { computed, ref, shallowRef } from 'vue'
 import type { InsertAt } from '../catalog/catalogNodes'
@@ -47,7 +47,7 @@ import {
   type ProcessNodeData,
 } from './workflow'
 
-const { scenario, state, layout, moveNode, catalogNodes, addCatalogNode } = usePlayback()
+const { scenario, state, layout, moveNode, catalogNodes, addCatalogNode, removeCatalogNode } = usePlayback()
 const workflow = computed(() => buildWorkflow(scenario, catalogNodes.value))
 
 const statuses = computed(() => nodeStatuses(workflow.value, state.value))
@@ -62,7 +62,7 @@ const nodes = computed<Node<ProcessNodeData | CatalogNodeData>[]>(() =>
       position: { ...layout.value[node.id]! },
       parentNode: node.parentId,
       // A Process Node can be moved but never removed: the Certification Project depends on it.
-      deletable: false,
+      deletable: node.kind === 'catalog',
       data: node.kind === 'catalog' ? { node: node.node, status: statuses.value[node.id]! } : { node, status: statuses.value[node.id]! },
       style: { width: `${size.width}px`, height: `${size.height}px` },
     }
@@ -90,6 +90,11 @@ const edges = computed<Edge<ConnectionData>[]>(() =>
 
 function onDragStop({ nodes: dragged }: NodeDragEvent) {
   for (const node of dragged) moveNode(node.id, node.position)
+}
+
+// Vue Flow's delete key (Backspace) on a selected Catalog Node.
+function onNodesChange(changes: NodeChange[]) {
+  for (const change of changes) if (change.type === 'remove') removeCatalogNode(change.id)
 }
 
 // The Node Catalog opened from a connection's "+", placed next to it.

@@ -235,4 +235,22 @@ describe('Node Catalog', () => {
     await next(page)
     expect(narration(page)).toContain('Revision A')
   })
+
+  it('deletes a selected Catalog Node with the keyboard, but never a Process Node', async () => {
+    const { page } = mountApp()
+    await startDemo(page)
+    await settle()
+    const mail = await addCatalogNode(page, 'order->submitDrawing', 'sendMail')
+    const node = page.get(`[data-testid="workflow-node"][data-node-id="${mail}"]`)
+
+    await node.trigger('click')
+    // As a real keyboard sends it: Vue Flow matches on `code`.
+    await node.trigger('keydown', { key: 'Backspace', code: 'Backspace' })
+    await node.trigger('keyup', { key: 'Backspace', code: 'Backspace' })
+    await settle()
+
+    expect(workflowNodes(page).map((n) => n.id)).not.toContain(mail)
+    expect(workflowNodes(page)).toHaveLength(13)
+    expect(workflowConnections(page).map((connection) => connection.id)).toContain('order->submitDrawing')
+  })
 })
