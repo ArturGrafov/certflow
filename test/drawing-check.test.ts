@@ -46,4 +46,18 @@ describe('Drawing Check', () => {
     expect(loading(page)).toBe(false)
     expect(checkStatus(page)).toContain('Prüfung bestanden')
   })
+
+  it('speaks English with ?lang=en', async () => {
+    const { page, clock } = mountApp({ lang: 'en' })
+    await startDemo(page)
+    await jumpTo(page, 10)
+
+    expect(page.get('[data-testid="drawing-check-loading"]').text()).toContain('AI Drawing Check running (simulated)')
+
+    clock.advance(10_000)
+    await flushPromises()
+
+    expect(checkStatus(page)).toContain('Check passed')
+    expect(page.get('[data-testid="drawing-title-block"]').text()).toContain('Drawing no.')
+  })
 })
