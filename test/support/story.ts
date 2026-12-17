@@ -126,3 +126,17 @@ export async function deleteCatalogNode(page: Page, id: string): Promise<void> {
 export function documentRows(page: Page): string[] {
   return page.findAll('[data-testid="document"]').map((row) => row.text())
 }
+
+/** Opens a document's preview from the Documents tab. */
+export async function openDocument(page: Page, documentId: string): Promise<void> {
+  await page.get(`[data-testid="document-open"][data-document="${documentId}"]`).trigger('click')
+}
+
+/** The open document preview's visible text. */
+export function documentPreview(page: Page): string {
+  return page.get('[data-testid="document-preview"]').text()
+}
+
+export async function closeDocument(page: Page): Promise<void> {
+  await page.get('[data-testid="document-close"]').trigger('click')
+}

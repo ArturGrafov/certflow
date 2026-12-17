@@ -465,6 +465,17 @@ export const nordhafen: Scenario = {
       kind: 'orderConfirmation',
       title: { de: 'Auftragsbestätigung', en: 'Order confirmation' },
       issuedBy: 'certificationBody',
+      addressee: 'customer',
+      body: [
+        {
+          de: 'Wir bestätigen Ihren Auftrag zur Zertifizierung des Sprinklerschutzkonzepts für das Shuttle-Lager FlexStore Shuttle.',
+          en: 'We confirm your Order to certify the sprinkler protection concept for the FlexStore Shuttle storage system.',
+        },
+        {
+          de: 'Als Nächstes reichen Sie die technischen Unterlagen ein, einschließlich der Zeichnungen Ihres Planers Brandt & Partner Ingenieure. Danach erstellen wir den Zertifizierungsplan.',
+          en: 'Next, please submit the technical documentation, including the drawings by your planner Brandt & Partner Ingenieure. We will then draw up the certification plan.',
+        },
+      ],
       reference: 'ZV-2026-0412',
     },
     {
@@ -472,6 +483,17 @@ export const nordhafen: Scenario = {
       kind: 'planAndOffer',
       title: { de: 'Zertifizierungsplan und Angebot', en: 'Certification plan and offer' },
       issuedBy: 'certificationBody',
+      addressee: 'customer',
+      body: [
+        {
+          de: 'Prüfumfang: Unterlagenprüfung (abgeschlossen am 23.03.2026), Brand- und Löschversuche an einem Versuchsaufbau, Prüfbericht, Bewertung und Zertifikat.',
+          en: 'Scope: documentation review (completed on 23 Mar 2026), fire and extinguishing tests on a test rig, Test Report, assessment and Certificate.',
+        },
+        {
+          de: 'Geplanter Versuchstermin: Mai 2026. Mit der Annahme dieses Angebots buchen wir die Versuche.',
+          en: 'Planned test date: May 2026. On acceptance of this offer we book the tests.',
+        },
+      ],
       reference: 'ZV-2026-0412-ZP',
     },
     {
@@ -479,6 +501,17 @@ export const nordhafen: Scenario = {
       kind: 'testReport',
       title: { de: 'Prüfbericht', en: 'Test Report' },
       issuedBy: 'expert',
+      addressee: 'certificationBody',
+      body: [
+        {
+          de: 'Unterlagenprüfung: Zeichnung Revision B erfüllt die Anforderungen (Sprinklerabstand 1,50 m, doppelt an Stützen und Quergassen, drei Strangleitungen). Die drei Befunde zu Revision A sind behoben.',
+          en: 'Documentation review: Drawing Revision B meets the requirements (sprinkler spacing 1.50 m, doubled at uprights and cross aisles, three branch lines). The three Findings on Revision A are resolved.',
+        },
+        {
+          de: 'Brand- und Löschversuche: Die Sprinkleranlage hat den Brand innerhalb der Kriterien beherrscht. Ergebnis: bestanden.',
+          en: 'Fire and extinguishing tests: the sprinkler system controlled the fire within the criteria. Result: passed.',
+        },
+      ],
       reference: 'PB-2026-0412',
       basis: sprinklerConcept.title,
     },
@@ -487,6 +520,13 @@ export const nordhafen: Scenario = {
       kind: 'certificate',
       title: { de: 'Zertifikat', en: 'Certificate' },
       issuedBy: 'certificationBody',
+      addressee: 'customer',
+      body: [
+        {
+          de: 'Hiermit wird bestätigt, dass das Sprinklerschutzkonzept des FlexStore Shuttle die Anforderungen der genannten Grundlage erfüllt.',
+          en: 'This certifies that the sprinkler protection concept of the FlexStore Shuttle meets the requirements of the stated basis.',
+        },
+      ],
       reference: 'Z-2026-0412',
       basis: sprinklerConcept.title,
       validityYears: 4,

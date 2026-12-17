@@ -160,6 +160,10 @@ export interface ProjectDocument {
   readonly kind: 'orderConfirmation' | 'planAndOffer' | 'testReport' | 'certificate'
   readonly title: Localized
   readonly issuedBy: ActorId
+  /** Who it is made out to; its organisation is named in the preview. */
+  readonly addressee: ActorId
+  /** The preview's text, paragraph by paragraph. */
+  readonly body: readonly Localized[]
   /** Illustrative reference number. */
   readonly reference: string
   /** The requirement basis it rests on, for the Test Report and the Certificate. */
