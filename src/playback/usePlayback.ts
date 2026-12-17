@@ -8,6 +8,8 @@ export interface PlaybackApi {
   readonly scenario: Scenario
   readonly state: ComputedRef<playback.ProjectState>
   next(): void
+  back(): void
+  reset(): void
 }
 
 const playbackKey: InjectionKey<PlaybackApi> = Symbol('Playback')
@@ -19,6 +21,8 @@ export function providePlayback(scenario: Scenario = nordhafen): PlaybackApi {
     scenario,
     state: computed(() => playback.derive(current.value)),
     next: () => (current.value = playback.next(current.value)),
+    back: () => (current.value = playback.back(current.value)),
+    reset: () => (current.value = playback.reset(current.value)),
   }
   provide(playbackKey, api)
   return api

@@ -33,6 +33,17 @@ export function next(playback: Playback): Playback {
   return { ...playback, position: playback.position + 1 }
 }
 
+/** One step back; on the first step it changes nothing. */
+export function back(playback: Playback): Playback {
+  if (playback.position <= 0) return playback
+  return { ...playback, position: playback.position - 1 }
+}
+
+/** Back to the first step. */
+export function reset(playback: Playback): Playback {
+  return start(playback.sequence)
+}
+
 /** The project as it stands at the current position. Views read only this. */
 export interface ProjectState {
   readonly current: PlaybackStep

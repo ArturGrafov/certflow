@@ -14,8 +14,14 @@
       <p class="mt-2 text-sm leading-relaxed" data-testid="narration-text">{{ text(step.narration) }}</p>
     </div>
     <div class="flex gap-2">
+      <button type="button" :class="secondary" data-testid="back" :disabled="state.stepNumber === 1" @click="back()">
+        {{ t('narration.back') }}
+      </button>
       <button type="button" class="rounded-md bg-teal-700 px-4 py-1.5 text-sm font-medium text-white hover:bg-teal-800" data-testid="next" @click="next()">
         {{ t('narration.next') }}
+      </button>
+      <button type="button" :class="[secondary, 'ml-auto']" data-testid="reset" @click="reset()">
+        {{ t('narration.reset') }}
       </button>
     </div>
   </section>
@@ -27,7 +33,10 @@ import { useI18n } from '../i18n/i18n'
 import { usePlayback } from '../playback/usePlayback'
 
 const { t, text, date } = useI18n()
-const { scenario, state, next } = usePlayback()
+const { scenario, state, next, back, reset } = usePlayback()
+
+const secondary =
+  'rounded-md border border-slate-300 bg-white px-4 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40'
 
 const step = computed(() => state.value.current.step)
 const actorLabel = computed(() => {
