@@ -1,0 +1,3 @@
+# vue-demi (via Vue Flow) only needs its postinstall to switch to Vue 2; Vue 3 is its default.
+allowBuilds:
+  vue-demi: false

@@ -18,15 +18,25 @@ export interface Actor {
   readonly organisation?: string
 }
 
+/** A point on the Workflow canvas, in canvas pixels. */
+export interface Position {
+  readonly x: number
+  readonly y: number
+}
+
 export interface Phase {
   readonly id: string
   readonly name: Localized
+  /** Where its Process Node starts on the Workflow canvas (top-left corner). */
+  readonly position: Position
 }
 
 /** One node of the test-planning subflow, inside its Phase. */
 export interface SubflowNode {
   readonly id: string
   readonly name: Localized
+  /** Where it starts, relative to its Phase's top-left corner. */
+  readonly position: Position
 }
 
 export interface Subflow {
@@ -36,6 +46,10 @@ export interface Subflow {
   readonly nodes: readonly SubflowNode[]
   /** The loop edge back, from its last node to its first. */
   readonly loopEdge: { readonly id: string; readonly from: string; readonly to: string }
+  /** The node the project leaves the subflow from, on to the next Phase. */
+  readonly exitFrom: string
+  /** Size of the Phase's Process Node, which frames the subflow on the canvas. */
+  readonly size: { readonly width: number; readonly height: number }
 }
 
 /** Who a Task waits on. */

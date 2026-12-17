@@ -25,26 +25,28 @@ export const nordhafen: Scenario = {
   },
 
   phases: [
-    { id: 'enquiry', name: { de: 'Anfrage', en: 'Enquiry' } },
-    { id: 'preliminaryMeeting', name: { de: 'Vorgespräch', en: 'Preliminary meeting' } },
-    { id: 'order', name: { de: 'Auftrag', en: 'Order' } },
-    { id: 'testPlanning', name: { de: 'Prüfplanung', en: 'Test planning' } },
-    { id: 'certificationPlan', name: { de: 'Zertifizierungsplan und Angebot', en: 'Certification plan and offer' } },
-    { id: 'fireTests', name: { de: 'Brand- und Löschversuche', en: 'Fire and extinguishing tests' } },
-    { id: 'testReport', name: { de: 'Prüfbericht', en: 'Test Report' } },
-    { id: 'assessment', name: { de: 'Bewertung', en: 'Assessment' } },
-    { id: 'certificate', name: { de: 'Zertifikat', en: 'Certificate' } },
+    { id: 'enquiry', name: { de: 'Anfrage', en: 'Enquiry' }, position: { x: 0, y: 90 } },
+    { id: 'preliminaryMeeting', name: { de: 'Vorgespräch', en: 'Preliminary meeting' }, position: { x: 200, y: 90 } },
+    { id: 'order', name: { de: 'Auftrag', en: 'Order' }, position: { x: 400, y: 90 } },
+    { id: 'testPlanning', name: { de: 'Prüfplanung', en: 'Test planning' }, position: { x: 600, y: 0 } },
+    { id: 'certificationPlan', name: { de: 'Zertifizierungsplan und Angebot', en: 'Certification plan and offer' }, position: { x: 1180, y: 90 } },
+    { id: 'fireTests', name: { de: 'Brand- und Löschversuche', en: 'Fire and extinguishing tests' }, position: { x: 1380, y: 90 } },
+    { id: 'testReport', name: { de: 'Prüfbericht', en: 'Test Report' }, position: { x: 1580, y: 90 } },
+    { id: 'assessment', name: { de: 'Bewertung', en: 'Assessment' }, position: { x: 1780, y: 90 } },
+    { id: 'certificate', name: { de: 'Zertifikat', en: 'Certificate' }, position: { x: 1980, y: 90 } },
   ],
 
   subflow: {
     phaseId: 'testPlanning',
     nodes: [
-      { id: 'submitDrawing', name: { de: 'Zeichnung einreichen', en: 'Submit drawing' } },
-      { id: 'drawingCheck', name: { de: 'Zeichnungsprüfung', en: 'Drawing Check' } },
-      { id: 'expertReview', name: { de: 'Prüfung durch Sachverständigen', en: 'Expert review' } },
-      { id: 'followUp', name: { de: 'Nachforderungen', en: 'Follow-up Tasks' } },
+      { id: 'submitDrawing', name: { de: 'Zeichnung einreichen', en: 'Submit drawing' }, position: { x: 30, y: 50 } },
+      { id: 'drawingCheck', name: { de: 'Zeichnungsprüfung', en: 'Drawing Check' }, position: { x: 320, y: 50 } },
+      { id: 'expertReview', name: { de: 'Prüfung durch Sachverständigen', en: 'Expert review' }, position: { x: 320, y: 170 } },
+      { id: 'followUp', name: { de: 'Nachforderungen', en: 'Follow-up Tasks' }, position: { x: 30, y: 170 } },
     ],
     loopEdge: { id: 'loop', from: 'followUp', to: 'submitDrawing' },
+    exitFrom: 'expertReview',
+    size: { width: 520, height: 260 },
   },
 
   steps: [
