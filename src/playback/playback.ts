@@ -110,7 +110,10 @@ export function derive(scenario: Scenario, playback: Playback): ProjectState {
     drawings.set(revisionId, change(drawing))
   }
 
-  for (const { step } of happened) {
+  for (const playbackStep of happened) {
+    // Only script steps change the Certification Project; Catalog Node steps (ticket 05) only narrate.
+    if (playbackStep.kind !== 'script') continue
+    const { step } = playbackStep
     for (const effect of step.effects) {
       switch (effect.kind) {
         case 'openTask':
