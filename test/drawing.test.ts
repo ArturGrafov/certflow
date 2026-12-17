@@ -1,6 +1,25 @@
 import { describe, expect, it } from 'vitest'
 import { mountApp } from './support/mountApp'
-import { next, openTab, startDemo } from './support/story'
+import { jumpTo, next, openTab, startDemo } from './support/story'
+
+type Page = ReturnType<typeof mountApp>['page']
+
+const compliantValues = ['150 mm', '100 mm', '2,0 m', 'K80', 'RTI < 50', '68 °C', 'Nassanlage', '60 min']
+
+/** Every fill and stroke used on the drawing sheet outside its Finding markers. */
+function sheetColours(page: Page): string[] {
+  const sheet = page.get('[data-testid="drawing-sheet"]').element
+  return [...sheet.querySelectorAll('*')]
+    .filter((element) => !element.closest('[data-testid="finding-marker"]'))
+    .flatMap((element) => [element.getAttribute('fill'), element.getAttribute('stroke')])
+    .filter((colour): colour is string => colour !== null)
+}
+
+function isGrayscale(colour: string): boolean {
+  if (colour === 'none') return true
+  const match = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(colour)
+  return match !== null && match[1] === match[2] && match[2] === match[3]
+}
 
 describe('Drawing tab', () => {
   it('shows no drawing before the customer submits one', async () => {
@@ -25,5 +44,20 @@ describe('Drawing tab', () => {
     expect(titleBlock).toContain('Brandt & Partner Ingenieure')
     expect(titleBlock).toContain('26.02.2026')
     expect(page.get('[data-testid="drawing-revision"]').text()).toBe('A')
+  })
+
+  it.each([
+    ['A', 4],
+    ['B', 9],
+  ])('draws Revision %s in grayscale only, with the compliant design values visible', async (_revision, step) => {
+    const { page } = mountApp()
+    await startDemo(page)
+    await jumpTo(page, step)
+    await openTab(page, 'drawing')
+
+    const sheet = page.get('[data-testid="drawing-sheet"]').text()
+    for (const value of compliantValues) expect(sheet).toContain(value)
+    expect(sheetColours(page).length).toBeGreaterThan(0)
+    expect(sheetColours(page).filter((colour) => !isGrayscale(colour))).toEqual([])
   })
 })

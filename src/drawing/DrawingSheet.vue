@@ -63,6 +63,16 @@
       <text :x="rackX0 - 8" :y="y + 1.2" font-size="3" text-anchor="end" fill="#555555">{{ t('drawing.branchLine') }} {{ index + 1 }}</text>
     </g>
 
+    <!-- Design notes: the values the views do not dimension, then the ones they do. -->
+    <g data-testid="drawing-notes">
+      <rect x="260" y="22" width="140" :height="12 + noteRows.length * 7" fill="#ffffff" stroke="#222222" stroke-width="0.6" />
+      <text x="263" y="29" font-size="4" font-weight="600" fill="#222222">{{ t('drawing.notes') }}</text>
+      <g v-for="(row, index) in noteRows" :key="row.label" font-size="3.2">
+        <text x="263" :y="37 + index * 7" fill="#555555">{{ row.label }}</text>
+        <text x="397" :y="37 + index * 7" text-anchor="end" fill="#222222">{{ row.value }}</text>
+      </g>
+    </g>
+
     <!-- Title block. -->
     <g data-testid="drawing-title-block">
       <rect x="260" y="222" width="140" height="58" fill="#ffffff" stroke="#222222" stroke-width="0.6" />
@@ -156,6 +166,14 @@ const branchLineYs = computed(() => {
   const aisle = planRow1Y + rowDepth + flueMm / 2
   return design.value.branchLines >= 3 ? [row1, aisle, row2] : [row1, row2]
 })
+
+const noteRows = computed(() => [
+  ...props.revision.notes.map((note) => ({ label: text(note.label), value: text(note.value) })),
+  { label: t('drawing.levelSpacing'), value: metres(design.value.levelSpacingM, 1) },
+  { label: t('drawing.sprinklerSpacing'), value: metres(design.value.sprinklerSpacingM, 2) },
+  { label: t('drawing.doubledAtUprights'), value: t(design.value.doubledAtUprights ? 'drawing.yes' : 'drawing.no') },
+  { label: t('drawing.branchLines'), value: String(design.value.branchLines) },
+])
 
 function metres(value: number, digits: number): string {
   const formatted = value.toFixed(digits)
