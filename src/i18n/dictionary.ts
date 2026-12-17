@@ -86,6 +86,9 @@ export const de = {
   'tasks.done': 'erledigt',
   'tasks.finding': 'Befund',
   'timeline.skipped': 'übersprungen',
+  'closing.title': 'Verfahren abgeschlossen',
+  'closing.backToApp': 'Zurück zur Anwendung',
+  'closing.restart': 'Demo neu starten',
   'footer.disclaimer':
     'Inoffizielle Demo, kein echtes System und keine echten Vorgänge. Kunde, Planer und Produkt sind fiktiv.',
   'footer.sourceIntro': 'Die Anforderungen stammen aus dem veröffentlichten',
@@ -180,6 +183,9 @@ export const en: Dictionary = {
   'tasks.done': 'done',
   'tasks.finding': 'Finding',
   'timeline.skipped': 'skipped',
+  'closing.title': 'Project complete',
+  'closing.backToApp': 'Back to app',
+  'closing.restart': 'Restart demo',
   'footer.disclaimer':
     'Unofficial demo, not a real system and no real records. The customer, planner and product are fictional.',
   'footer.sourceIntro': 'The requirements come from the published',

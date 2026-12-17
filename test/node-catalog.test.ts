@@ -102,7 +102,7 @@ describe('Node Catalog', () => {
     await addCatalogNode(page, 'loop', 'notifyPortal')
     await addCatalogNode(page, 'submitDrawing->drawingCheck', 'createTask')
 
-    await next(page, 30)
+    await next(page, 17 + 3 - 1)
 
     expect(currentStep(page)).toBe(17 + 3)
     await openTab(page, 'timeline')
