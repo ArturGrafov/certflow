@@ -147,3 +147,36 @@ export async function dropFromDrawer(page: Page, type: string, target: string): 
 export function connectionSelector(connectionId: string): string {
   return `[data-testid="workflow-connection"][data-connection-id="${connectionId}"]`
 }
+
+/** Clicks a Workflow node, selecting it. */
+export async function selectNode(page: Page, id: string): Promise<void> {
+  await page.get(`[data-testid="workflow-node"][data-node-id="${id}"]`).trigger('click')
+  await settle()
+}
+
+/** Clicks the empty canvas, deselecting every node. */
+export async function clickCanvas(page: Page): Promise<void> {
+  await page.get('.vue-flow__pane').trigger('click')
+  await settle()
+}
+
+/** The open Catalog Node side panel's inputs, by their visible label, with their values; null if it is closed. */
+export function nodePanel(page: Page): { label: string; value: string }[] | null {
+  const panel = page.find('[data-testid="node-panel"]')
+  if (!panel.exists()) return null
+  return panel.findAll('[data-testid="node-panel-input"]').map((row) => ({
+    label: row.get('[data-testid="node-panel-input-label"]').text(),
+    value: (row.get('input').element as HTMLInputElement).value,
+  }))
+}
+
+/** Types `value` into the open side panel's input with the visible label `label`. */
+export async function editNodeField(page: Page, label: string, value: string): Promise<void> {
+  const row = page
+    .get('[data-testid="node-panel"]')
+    .findAll('[data-testid="node-panel-input"]')
+    .find((candidate) => candidate.get('[data-testid="node-panel-input-label"]').text() === label)
+  if (!row) throw new Error(`The side panel has no field '${label}'`)
+  await row.get('input').setValue(value)
+  await settle()
+}
