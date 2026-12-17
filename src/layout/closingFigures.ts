@@ -8,7 +8,7 @@ export interface ClosingFigures {
   readonly reviewLoops: number
   /** Findings an expert confirmed on the drawings, i.e. before any fire test. */
   readonly findingsCaught: number
-  /** Stops of send-mail Catalog Nodes the project ran (simulated: nothing is sent). */
+  /** Stops of send-mail Catalog Nodes the project ran, not jumped over (simulated: nothing is sent). */
   readonly messagesSent: number
 }
 
@@ -22,7 +22,7 @@ export function closingFigures(state: ProjectState): ClosingFigures {
     reviewLoops: state.loopCrossings,
     findingsCaught: state.drawings.flatMap((drawing) => drawing.findings).filter(({ status }) => status === 'confirmed').length,
     messagesSent: state.timeline.filter(
-      ({ playbackStep }) => playbackStep.kind === 'catalog' && playbackStep.node.type === 'sendMail',
+      ({ playbackStep, skipped }) => !skipped && playbackStep.kind === 'catalog' && playbackStep.node.type === 'sendMail',
     ).length,
   }
 }

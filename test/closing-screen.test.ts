@@ -82,6 +82,21 @@ describe('Closing screen', () => {
     expect(page.get('[data-testid="figures-illustrative"]').text()).toContain('Illustrative')
   })
 
+  it('does not count a send-mail Catalog Node the presenter jumped over as a message sent', async () => {
+    const { page } = mountApp()
+    await startDemo(page)
+    await settle()
+    await addCatalogNode(page, 'order->submitDrawing', 'sendMail')
+    await addCatalogNode(page, 'loop', 'sendMail')
+    await next(page, 3)
+    expect(narration(page)).toContain('Mail an Nordhafen')
+
+    await jumpTo(page, 17)
+    await next(page)
+
+    expect(closingFigures(page).messagesSent).toBe('1')
+  })
+
   it('lists the audit trail: every step and Catalog Node run in order, with skipped steps marked', async () => {
     const { page } = mountApp()
     await startDemo(page)
