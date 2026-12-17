@@ -16,6 +16,29 @@
       </dl>
       <p class="mt-2 text-xs text-amber-800" data-testid="figures-illustrative">{{ t('closing.illustrative') }}</p>
     </div>
+    <div>
+      <h3 class="text-sm font-semibold uppercase tracking-wide text-slate-500">{{ t('closing.auditTrail') }}</h3>
+      <ol class="mt-1 text-sm">
+        <li
+          v-for="({ playbackStep, skipped }, index) in state.timeline"
+          :key="playbackStep.key"
+          class="flex items-baseline gap-3 border-t border-slate-100 py-1"
+          :class="skipped ? 'text-slate-400' : ''"
+          data-testid="audit-entry"
+        >
+          <span class="w-6 shrink-0 text-right tabular-nums text-slate-400">{{ index + 1 }}</span>
+          <span class="w-24 shrink-0 tabular-nums text-slate-500">{{ stepText(playbackStep).date }}</span>
+          <span class="font-medium">{{ stepText(playbackStep).title }}</span>
+          <span class="text-xs text-slate-500">{{ stepText(playbackStep).actor }}</span>
+          <span v-if="stepText(playbackStep).simulated" class="rounded bg-indigo-50 px-1.5 py-0.5 text-xs text-indigo-800">
+            {{ t('closing.simulated') }}
+          </span>
+          <span v-if="skipped" class="rounded bg-slate-100 px-1.5 py-0.5 text-xs" data-testid="audit-skipped">
+            {{ t('timeline.skipped') }}
+          </span>
+        </li>
+      </ol>
+    </div>
     <div class="flex gap-2">
       <button type="button" class="rounded-md bg-teal-700 px-4 py-1.5 text-sm font-medium text-white hover:bg-teal-800" data-testid="back-to-app" @click="returnFromEnd()">
         {{ t('closing.backToApp') }}
@@ -37,9 +60,11 @@ import { computed } from 'vue'
 import { useI18n } from '../i18n/i18n'
 import { usePlayback } from '../playback/usePlayback'
 import { closingFigures, type ClosingFigures } from './closingFigures'
+import { useStepText } from './stepText'
 
 const { t } = useI18n()
 const { state, returnFromEnd, reset } = usePlayback()
+const stepText = useStepText()
 
 const figureList = computed(() => {
   const figures = closingFigures(state.value)

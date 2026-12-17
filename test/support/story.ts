@@ -150,3 +150,11 @@ export function closingFigures(page: Page): Record<string, string> {
     ]),
   )
 }
+
+/** The closing screen's audit trail in order, with whether each entry is marked skipped. */
+export function auditTrail(page: Page): TimelineRow[] {
+  return page.findAll('[data-testid="audit-entry"]').map((row) => ({
+    text: row.text(),
+    skipped: row.find('[data-testid="audit-skipped"]').exists(),
+  }))
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { mountApp } from './support/mountApp'
-import { addCatalogNode, closingFigures, currentStep, jumpTo, narration, next, openTab, settle, startDemo, taskRows } from './support/story'
+import { addCatalogNode, auditTrail, closingFigures, currentStep, jumpTo, narration, next, openTab, settle, startDemo, taskRows } from './support/story'
 
 const closing = '[data-testid="closing-screen"]'
 
@@ -80,5 +80,33 @@ describe('Closing screen', () => {
 
     expect(closingFigures(page).messagesSent).toBe('2')
     expect(page.get('[data-testid="figures-illustrative"]').text()).toContain('Illustrative')
+  })
+
+  it('lists the audit trail: every step and Catalog Node run in order, with skipped steps marked', async () => {
+    const { page } = mountApp()
+    await startDemo(page)
+    await settle()
+    await addCatalogNode(page, 'loop', 'sendMail')
+    await next(page, 3)
+    await jumpTo(page, 18)
+
+    await next(page)
+
+    const trail = auditTrail(page)
+    expect(trail).toHaveLength(18)
+    expect(trail[0]?.text).toContain('Anfrage eingegangen')
+    expect(trail[0]?.text).toContain('02.02.2026')
+    expect(trail[0]?.text).toContain('Kunde (Nordhafen Intralogistik GmbH)')
+    expect(trail[8]?.text).toContain('✉ Mail senden')
+    expect(trail[8]?.text).toContain('CertFlow')
+    expect(trail[8]?.text).toContain('simuliert')
+    expect(trail[9]?.text).toContain('Revision B eingereicht')
+    expect(trail[17]?.text).toContain('Zertifikat erteilt')
+    expect(trail.map((entry) => entry.skipped)).toEqual([
+      ...Array<boolean>(4).fill(false),
+      ...Array<boolean>(13).fill(true),
+      false,
+    ])
+    expect(page.get('[data-testid="audit-skipped"]').text()).toBe('übersprungen')
   })
 })
