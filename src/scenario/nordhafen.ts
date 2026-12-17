@@ -1,4 +1,13 @@
-import type { Scenario } from './types'
+import { sources } from '../sources/sources'
+import type { Citation, Scenario } from './types'
+
+const sprinklerConcept: Citation = {
+  title: {
+    de: 'SSI Flexi Shuttle Sprinklerschutzkonzept (VdS 3115, VdS CEA 4001)',
+    en: 'SSI Flexi Shuttle sprinkler protection concept (VdS 3115, VdS CEA 4001)',
+  },
+  url: sources.sprinklerConcept,
+}
 
 /**
  * The Certification Project CertFlow plays back: the fictional Nordhafen
@@ -149,7 +158,11 @@ export const nordhafen: Scenario = {
         de: 'CertFlow erstellt für jeden bestätigten Befund eine Nachforderung an den Kunden. Nordhafen Intralogistik sieht sofort, was zu ändern ist und gegen welche Anforderung die Zeichnung verstößt.',
         en: 'CertFlow creates one Follow-up Task for the customer per confirmed Finding. Nordhafen Intralogistik sees at once what to change and which requirement the drawing breaks.',
       },
-      effects: [],
+      effects: [
+        { kind: 'openTask', taskId: 'followUpSpacing' },
+        { kind: 'openTask', taskId: 'followUpDoubled' },
+        { kind: 'openTask', taskId: 'followUpBranchLines' },
+      ],
     },
     {
       id: 'submitRevisionB',
@@ -162,7 +175,11 @@ export const nordhafen: Scenario = {
         de: 'Brandt & Partner Ingenieure überarbeiten die Zeichnung, und der Kunde schließt die drei Nachforderungen mit Revision B ab. Das Verfahren nimmt die Schleife zurück zur Einreichung.',
         en: 'Brandt & Partner Ingenieure rework the drawing, and the customer closes the three Follow-up Tasks with Drawing Revision B. The project goes round the loop back to submission.',
       },
-      effects: [],
+      effects: [
+        { kind: 'closeTask', taskId: 'followUpSpacing' },
+        { kind: 'closeTask', taskId: 'followUpDoubled' },
+        { kind: 'closeTask', taskId: 'followUpBranchLines' },
+      ],
     },
     {
       id: 'checkRevisionB',
@@ -304,6 +321,27 @@ export const nordhafen: Scenario = {
       phaseId: 'testPlanning',
     },
     {
+      id: 'followUpSpacing',
+      title: { de: 'Abstand der Regalsprinkler auf höchstens 1,50 m verringern', en: 'Reduce the in-rack sprinkler spacing to at most 1.50 m' },
+      owner: 'customer',
+      phaseId: 'testPlanning',
+      findingId: 'spacing',
+    },
+    {
+      id: 'followUpDoubled',
+      title: { de: 'Sprinkler an Regalstützen und Quergassen verdoppeln', en: 'Double the sprinklers at uprights and cross aisles' },
+      owner: 'customer',
+      phaseId: 'testPlanning',
+      findingId: 'doubled',
+    },
+    {
+      id: 'followUpBranchLines',
+      title: { de: 'Doppelregal mit drei Strangleitungen ausführen', en: 'Fit the double rack with three branch lines' },
+      owner: 'customer',
+      phaseId: 'testPlanning',
+      findingId: 'branchLines',
+    },
+    {
       id: 'sendPlanAndOffer',
       title: { de: 'Zertifizierungsplan und Angebot erstellen', en: 'Draw up the certification plan and offer' },
       owner: 'certificationBody',
@@ -329,5 +367,50 @@ export const nordhafen: Scenario = {
       owner: 'certificationBody',
       phaseId: 'certificate',
     },
+  ],
+
+  drawingRevisions: [
+    {
+      id: 'A',
+      revision: 'A',
+      drawingNumber: 'BPI-FS-2026-014',
+      date: '2026-02-26',
+      findings: [
+        {
+          id: 'spacing',
+          number: 1,
+          ruleId: 'in-rack-sprinkler-spacing',
+          statement: { de: 'Abstand der Regalsprinkler zu groß', en: 'In-rack sprinkler spacing too large' },
+          measured: { de: '1,80 m', en: '1.80 m' },
+          required: { de: 'max. 1,50 m', en: 'max. 1.50 m' },
+          source: sprinklerConcept,
+          at: { x: 150, y: 96 },
+        },
+        {
+          id: 'doubled',
+          number: 2,
+          ruleId: 'doubled-sprinklers-at-uprights',
+          statement: {
+            de: 'Keine doppelten Sprinkler an Regalstützen und Quergassen',
+            en: 'No doubled sprinklers at uprights and cross aisles',
+          },
+          measured: { de: 'einfach', en: 'single' },
+          required: { de: 'doppelt', en: 'doubled' },
+          source: sprinklerConcept,
+          at: { x: 96, y: 140 },
+        },
+        {
+          id: 'branchLines',
+          number: 3,
+          ruleId: 'branch-lines-per-double-rack',
+          statement: { de: 'Zu wenige Strangleitungen im Doppelregal', en: 'Too few branch lines in the double rack' },
+          measured: { de: '2 Strangleitungen', en: '2 branch lines' },
+          required: { de: '3 Strangleitungen', en: '3 branch lines' },
+          source: sprinklerConcept,
+          at: { x: 300, y: 200 },
+        },
+      ],
+    },
+    { id: 'B', revision: 'B', drawingNumber: 'BPI-FS-2026-014', date: '2026-03-16', findings: [] },
   ],
 }

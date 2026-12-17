@@ -29,6 +29,7 @@ export const de = {
   'tasks.status': 'Status',
   'tasks.open': 'offen',
   'tasks.done': 'erledigt',
+  'tasks.finding': 'Befund',
   'footer.disclaimer':
     'Inoffizielle Demo, kein echtes System und keine echten Vorgänge. Kunde, Planer und Produkt sind fiktiv.',
   'footer.sourceIntro': 'Die Anforderungen stammen aus dem veröffentlichten',
@@ -66,6 +67,7 @@ export const en: Dictionary = {
   'tasks.status': 'Status',
   'tasks.open': 'open',
   'tasks.done': 'done',
+  'tasks.finding': 'Finding',
   'footer.disclaimer':
     'Unofficial demo, not a real system and no real records. The customer, planner and product are fictional.',
   'footer.sourceIntro': 'The requirements come from the published',

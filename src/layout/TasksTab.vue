@@ -10,7 +10,10 @@
     </thead>
     <tbody>
       <tr v-for="{ task, status } in state.tasks" :key="task.id" class="border-t border-slate-100" data-testid="task">
-        <td class="py-1 pr-3">{{ text(task.title) }}</td>
+        <td class="py-1 pr-3">
+          {{ text(task.title) }}
+          <span v-if="task.findingId" class="block text-xs text-red-700">{{ finding(task.findingId) }}</span>
+        </td>
         <td class="py-1 pr-3 text-slate-600">{{ actor(task.owner) }}</td>
         <td class="py-1 pr-3 text-slate-600">{{ phase(task.phaseId) }}</td>
         <td class="py-1">
@@ -30,5 +33,5 @@ import { useScenarioText } from './scenarioText'
 
 const { t, text } = useI18n()
 const { state } = usePlayback()
-const { actor, phase } = useScenarioText()
+const { actor, finding, phase } = useScenarioText()
 </script>

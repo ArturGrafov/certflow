@@ -46,6 +46,40 @@ export interface Task {
   readonly title: Localized
   readonly owner: TaskOwner
   readonly phaseId: string
+  /** Set on a Follow-up Task: the confirmed Finding it was created from. */
+  readonly findingId?: string
+}
+
+/** A published source a requirement is cited from. */
+export interface Citation {
+  readonly title: Localized
+  readonly url: string
+}
+
+/** One place where a Drawing Revision breaks a stated requirement. */
+export interface Finding {
+  readonly id: string
+  /** 1-based number within its Drawing Revision, shown in its red circle. */
+  readonly number: number
+  readonly ruleId: string
+  readonly statement: Localized
+  readonly measured: Localized
+  readonly required: Localized
+  readonly source: Citation
+  /** Centre of the red circle, in the drawing sheet's units (see `DrawingSheet`). */
+  readonly at: { readonly x: number; readonly y: number }
+}
+
+/** One submitted version of the technical drawing, with the Findings its Drawing Check proposes. */
+export interface DrawingRevision {
+  readonly id: string
+  /** As printed in the title block, e.g. "A". */
+  readonly revision: string
+  readonly drawingNumber: string
+  /** Illustrative date in the title block, ISO `YYYY-MM-DD`. */
+  readonly date: string
+  /** Empty for a revision that passes. */
+  readonly findings: readonly Finding[]
 }
 
 /** What a script step does to the project. Folded in order by playback. */
@@ -78,4 +112,6 @@ export interface Scenario {
   readonly steps: readonly ScriptStep[]
   /** Every Task a step can open or close. */
   readonly tasks: readonly Task[]
+  /** In submission order. */
+  readonly drawingRevisions: readonly DrawingRevision[]
 }
