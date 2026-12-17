@@ -135,6 +135,8 @@ export interface CatalogNodeData {
 export interface ConnectionData {
   readonly connection: Connection
   readonly taken: boolean
+  /** A Catalog Node type is being dragged from the catalog drawer, so this connection accepts a drop. */
+  readonly dropTarget?: boolean
 }
 
 /** The innermost node a step stands on: its Catalog Node, its subflow node, or else its Phase. */

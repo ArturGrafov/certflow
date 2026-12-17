@@ -8,7 +8,7 @@
         <CatalogNodeView :id="id" :data="data" />
       </template>
       <template #edge-connection="edge">
-        <ConnectionView v-bind="edge" @add="openCatalog" />
+        <ConnectionView v-bind="edge" @add="openCatalog" @drop="dropDragged" />
       </template>
       <Background :gap="20" pattern-color="#cbd5e1" />
       <CanvasControls />
@@ -31,7 +31,7 @@
       >
         {{ drawerOpen ? '×' : '+' }} {{ t('catalog.drawer') }}
       </button>
-      <CatalogDrawer v-if="drawerOpen" class="pointer-events-auto min-h-0" />
+      <CatalogDrawer v-if="drawerOpen" class="pointer-events-auto min-h-0" @drag-start="draggedType = $event" @drag-end="draggedType = null" />
     </div>
   </div>
 </template>
@@ -98,7 +98,7 @@ const edges = computed<Edge<ConnectionData>[]>(() =>
       // Above the frame of the subflow's Phase, which would otherwise cover the connections inside it.
       zIndex: 1,
       deletable: false,
-      data: { connection, taken: taken.value.has(connection.id) },
+      data: { connection, taken: taken.value.has(connection.id), dropTarget: draggedType.value !== null },
     }
   }),
 )
@@ -124,6 +124,13 @@ function openCatalog(at: InsertAt, event: MouseEvent) {
 // The catalog drawer, an alternative to "+": drag a type onto a connection.
 const { t } = useI18n()
 const drawerOpen = ref(false)
+const draggedType = ref<CatalogNodeTypeId | null>(null)
+
+function dropDragged(at: InsertAt) {
+  if (!draggedType.value) return
+  addCatalogNode(draggedType.value, at)
+  draggedType.value = null
+}
 
 function insert(type: CatalogNodeTypeId) {
   if (!pending.value) return

@@ -5,6 +5,8 @@
     :data-source="data.connection.source"
     :data-target="data.connection.target"
     :data-taken="data.taken"
+    @dragover="onDragOver"
+    @drop="onDrop"
   >
     <BaseEdge :id="id" :path="path[0]" :marker-end="markerEnd" :style="style" />
   </g>
@@ -18,6 +20,8 @@
       :aria-label="t('canvas.addNode')"
       :title="t('canvas.addNode')"
       @click="emit('add', data.connection.insertAt, $event)"
+      @dragover="onDragOver"
+      @drop="onDrop"
     >
       +
     </button>
@@ -43,7 +47,20 @@ const props = defineProps<{
   data: ConnectionData
 }>()
 
-const emit = defineEmits<{ add: [at: InsertAt, event: MouseEvent] }>()
+const emit = defineEmits<{ add: [at: InsertAt, event: MouseEvent]; drop: [at: InsertAt] }>()
+
+// A Catalog Node type dragged from the catalog drawer can be dropped on the connection or its "+".
+function onDragOver(event: DragEvent) {
+  if (!props.data.dropTarget) return
+  event.preventDefault()
+  if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy'
+}
+
+function onDrop(event: DragEvent) {
+  if (!props.data.dropTarget) return
+  event.preventDefault()
+  emit('drop', props.data.connection.insertAt)
+}
 
 const { t } = useI18n()
 

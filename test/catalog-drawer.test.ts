@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { mountApp } from './support/mountApp'
-import { catalogMenuTypes, openCatalog, settle, startDemo } from './support/story'
+import {
+  addCatalogNode,
+  catalogMenuTypes,
+  connectionSelector,
+  dropFromDrawer,
+  openCatalog,
+  settle,
+  startDemo,
+  workflowConnections,
+  workflowNodes,
+} from './support/story'
 
 describe('Catalog drawer', () => {
   it('lists the same Catalog Node types as the "+" menu, and closes again', async () => {
@@ -21,5 +31,24 @@ describe('Catalog drawer', () => {
 
     await page.get('[data-testid="catalog-drawer-toggle"]').trigger('click')
     expect(page.find('[data-testid="catalog-drawer"]').exists()).toBe(false)
+  })
+
+  it('dropping a type on a connection wires it in exactly as "+" does', async () => {
+    const viaPlus = mountApp()
+    await startDemo(viaPlus.page)
+    await settle()
+    await addCatalogNode(viaPlus.page, 'order->submitDrawing', 'sendMail')
+    await addCatalogNode(viaPlus.page, 'order->submitDrawing#1', 'waitDeadline')
+    const expected = { nodes: workflowNodes(viaPlus.page), connections: workflowConnections(viaPlus.page) }
+    viaPlus.page.unmount()
+
+    const { page } = mountApp()
+    await startDemo(page)
+    await dropFromDrawer(page, 'sendMail', connectionSelector('order->submitDrawing'))
+    await dropFromDrawer(page, 'waitDeadline', connectionSelector('order->submitDrawing#1'))
+
+    expect(workflowNodes(page)).toEqual(expected.nodes)
+    expect(workflowConnections(page)).toEqual(expected.connections)
+    expect(workflowConnections(page).map((connection) => connection.between)).toContain('catalog-1→catalog-2')
   })
 })
