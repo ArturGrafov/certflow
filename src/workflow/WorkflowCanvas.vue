@@ -20,6 +20,19 @@
       @choose="insert"
       @close="pending = null"
     />
+    <!-- The catalog drawer sits on the left of the canvas; the right is kept for the Catalog Node side panel. -->
+    <div class="pointer-events-none absolute inset-y-2 left-2 z-10 flex flex-col items-start gap-2">
+      <button
+        type="button"
+        class="pointer-events-auto rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-100"
+        :aria-expanded="drawerOpen"
+        data-testid="catalog-drawer-toggle"
+        @click="drawerOpen = !drawerOpen"
+      >
+        {{ drawerOpen ? '×' : '+' }} {{ t('catalog.drawer') }}
+      </button>
+      <CatalogDrawer v-if="drawerOpen" class="pointer-events-auto min-h-0" />
+    </div>
   </div>
 </template>
 
@@ -30,7 +43,9 @@ import '@vue-flow/core/dist/style.css'
 import { computed, ref, shallowRef } from 'vue'
 import type { InsertAt } from '../catalog/catalogNodes'
 import type { CatalogNodeTypeId } from '../catalog/nodeCatalog'
+import CatalogDrawer from '../catalog/CatalogDrawer.vue'
 import NodeCatalogMenu from '../catalog/NodeCatalogMenu.vue'
+import { useI18n } from '../i18n/i18n'
 import { usePlayback } from '../playback/usePlayback'
 import CanvasControls from './CanvasControls.vue'
 import CatalogNodeView from './CatalogNodeView.vue'
@@ -105,6 +120,10 @@ function openCatalog(at: InsertAt, event: MouseEvent) {
   const bounds = frame.value?.getBoundingClientRect()
   pending.value = { at, left: event.clientX - (bounds?.left ?? 0), top: event.clientY - (bounds?.top ?? 0) }
 }
+
+// The catalog drawer, an alternative to "+": drag a type onto a connection.
+const { t } = useI18n()
+const drawerOpen = ref(false)
 
 function insert(type: CatalogNodeTypeId) {
   if (!pending.value) return
