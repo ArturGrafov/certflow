@@ -25,6 +25,7 @@ test('a real click on a Catalog Node opens its side panel inside the canvas, and
   // The zoom controls stay reachable beside the panel.
   await page.getByRole('button', { name: 'Vergrößern' }).click({ timeout: 2000 })
 
-  await page.locator('.vue-flow__pane').click({ position: { x: 20, y: 20 } })
+  // Empty canvas below the catalog drawer's toggle in the top-left corner.
+  await page.locator('.vue-flow__pane').click({ position: { x: 20, y: 60 } })
   await expect(panel).toHaveCount(0)
 })

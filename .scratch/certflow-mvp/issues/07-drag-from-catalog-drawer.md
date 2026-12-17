@@ -27,5 +27,5 @@ Spec: `.scratch/certflow-mvp/spec.md`
 **Deviations and notes**
 
 - The drawer lists icon and name only; the one-line description is the item's tooltip, to keep all 11 types visible at 1920×1080 without scrolling.
-- `e2e/workflow.spec.ts`'s pan test started its drag in the canvas's top-left corner, where the drawer toggle now sits; it now starts 60 px lower, still on empty canvas.
+- `e2e/workflow.spec.ts`'s pan test started its drag in the canvas's top-left corner, where the drawer toggle now sits; it now starts 60 px lower, still on empty canvas. For the same reason, after merging ticket 06, `e2e/node-panel.spec.ts`'s deselecting pane click moved from (20, 20) to (20, 60). Later S2 tests should not click or drag the canvas's top-left corner.
 - The S2 drag tests were green on first run because the S1 slices had built the drop path; the drag-onto-connection test was mutation-checked (removing the connection's `@drop` turns it red).
