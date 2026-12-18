@@ -200,7 +200,7 @@ The presenter can also show the tool's flexibility live. They can move nodes, an
 
 ## Further Notes
 
-- The repo is public from the start (`ArturGrafov/certflow`). It contains no secrets: there are none, because nothing calls a paid API.
+- The repo is public from the start (`CodeLion88/certflow`). It contains no secrets: there are none, because nothing calls a paid API.
 - Requirement sources: https://vds.de/pruefung-anerkennung/technische-pruefstelle/information-innovation/informationen-news/sprinklerschutzkonzept (the SSI Flexi Shuttle concept: in-rack spacing ≤ 1.5 m doubled at uprights, levels ≤ 2.0 m or ≤ 3.0 m with barriers, cross aisle ≥ 150 mm, longitudinal aisle ≥ 100 mm, 2/3 branch lines, K ≥ 57, RTI < 50, 68 °C, wet, 60 min), plus https://vds.de/pruefung-anerkennung/produkte/der-weg-zum-vds-zertifikat for the order of the procedure.
 - Illustrative dates should span about four months, from Enquiry to Certificate, with the drawing loop taking about three weeks.
 - The owner gives the verbal intro in interviews. The landing overlay must still stand on its own for visitors with the link.

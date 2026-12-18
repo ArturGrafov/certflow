@@ -1,6 +1,6 @@
 # CertFlow
 
-**Live demo: https://arturgrafov.github.io/certflow/** (opens in German; [English](https://arturgrafov.github.io/certflow/?lang=en))
+**Live demo: https://codelion88.github.io/certflow/** (opens in German; [English](https://codelion88.github.io/certflow/?lang=en))
 
 CertFlow is a click-through showcase of a certification body for fire-protection products and protection concepts digitising how it runs a certification project: from the customer's Enquiry, through an AI-assisted Drawing Check of the technical drawings, to the issued Certificate.
 
